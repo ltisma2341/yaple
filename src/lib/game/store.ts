@@ -35,8 +35,14 @@ const speedActiveSchema = z.object({
   guesses: z.array(z.string()),
 });
 
-const dailySpeedRunSchema = speedRunSchema.extend({ puzzleId: z.string(), puzzleNumber: z.number() });
-const dailySpeedActiveSchema = speedActiveSchema.extend({ puzzleId: z.string(), puzzleNumber: z.number() });
+const dailySpeedRunSchema = speedRunSchema.extend({
+  puzzleId: z.string(),
+  puzzleNumber: z.number(),
+});
+const dailySpeedActiveSchema = speedActiveSchema.extend({
+  puzzleId: z.string(),
+  puzzleNumber: z.number(),
+});
 
 const stateSchema = z.object({
   version: z.literal(1),
@@ -62,7 +68,10 @@ export type DailySpeedRun = z.infer<typeof dailySpeedRunSchema>;
 export type DailySpeedActive = z.infer<typeof dailySpeedActiveSchema>;
 export type AppState = z.infer<typeof stateSchema>;
 
-export const EMPTY_STATE: AppState = { version: 1, playerName: "", games: {},
+export const EMPTY_STATE: AppState = {
+  version: 1,
+  playerName: "",
+  games: {},
   speedRuns: [],
   speedActive: null,
   dailySpeedRuns: {},
@@ -75,7 +84,8 @@ const listeners = new Set<() => void>();
 
 function read(): AppState {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return EMPTY_STATE;
     const parsed = stateSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : EMPTY_STATE;

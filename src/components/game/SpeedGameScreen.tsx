@@ -65,7 +65,11 @@ export function SpeedGameScreen({ kind }: { kind: SpeedKind }) {
               {game.failed ? (
                 <>
                   Couldn't load your runs.{" "}
-                  <button type="button" className="cursor-pointer font-medium text-foreground underline underline-offset-4" onClick={game.retry}>
+                  <button
+                    type="button"
+                    className="cursor-pointer font-medium text-foreground underline underline-offset-4"
+                    onClick={game.retry}
+                  >
                     Try again
                   </button>
                 </>
@@ -207,8 +211,8 @@ function SignInPrompt({ kind }: { kind: SpeedKind }) {
       </span>
       <h2 className="mt-4 text-2xl font-bold text-foreground">Sign in to play Speed Rush</h2>
       <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-        Speed Rush runs are timed and scored on the game server, so they need a free account. Your runs then follow you
-        to every device. Daily Word stays open to everyone.
+        Speed Rush runs are timed and scored on the game server, so they need a free account. Your
+        runs then follow you to every device. Daily Word stays open to everyone.
       </p>
       <Button asChild size="lg" className="mt-5 w-full max-w-xs">
         <Link to="/auth" search={{ redirect: kind === "daily" ? "/daily-speed" : "/speed" }}>
@@ -230,10 +234,12 @@ function OutOfRuns({ dailyDone }: { dailyDone: boolean }) {
       <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
         <Lock className="size-6" />
       </span>
-      <h2 className="mt-4 text-2xl font-bold text-foreground">That's today's {FREE_SPEED_RUNS_PER_DAY} free runs</h2>
+      <h2 className="mt-4 text-2xl font-bold text-foreground">
+        That's today's {FREE_SPEED_RUNS_PER_DAY} free runs
+      </h2>
       <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-        Free players get {FREE_SPEED_RUNS_PER_DAY} regular Speed Rush runs a day. Premium players can keep practising
-        without a limit.
+        Free players get {FREE_SPEED_RUNS_PER_DAY} regular Speed Rush runs a day. Premium players
+        can keep practising without a limit.
       </p>
       <div className="mx-auto mt-4 flex max-w-xs items-center justify-between rounded-xl bg-muted/60 px-4 py-2.5 text-sm">
         <span className="text-muted-foreground">New free runs in</span>

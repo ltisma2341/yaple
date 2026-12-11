@@ -42,7 +42,10 @@ export function scoreForAttempt(attempt: number | null): number {
 }
 
 /** Best known mark per letter, for colouring the keyboard. */
-export function keyStatuses(guesses: readonly string[], answer: string): Record<string, LetterMark> {
+export function keyStatuses(
+  guesses: readonly string[],
+  answer: string,
+): Record<string, LetterMark> {
   const out: Record<string, LetterMark> = {};
   for (const guess of guesses) {
     const marks = evaluateGuess(guess, answer);
@@ -89,7 +92,10 @@ export function buildShareText({ puzzleNumber, rows, won, points, url }: ShareIn
 export type SpeedScoreInput = { solved: boolean; elapsedMs: number; wrongGuesses: number };
 
 /** Points lost in a Speed Rush run, split by cause. */
-export function speedPenalties(elapsedMs: number, wrongGuesses: number): { time: number; guesses: number } {
+export function speedPenalties(
+  elapsedMs: number,
+  wrongGuesses: number,
+): { time: number; guesses: number } {
   return {
     time: Math.floor(Math.max(0, elapsedMs) / 1000 / SPEED_SECONDS_PER_POINT),
     guesses: Math.max(0, wrongGuesses) * SPEED_WRONG_GUESS_PENALTY,

@@ -107,7 +107,10 @@ export function useSpeedGame(kind: SpeedKind) {
     },
     [say],
   );
-  const show = useCallback((state: SpeedState) => queryClient.setQueryData(queryKey, state), [queryClient, queryKey]);
+  const show = useCallback(
+    (state: SpeedState) => queryClient.setQueryData(queryKey, state),
+    [queryClient, queryKey],
+  );
 
   const locked = phase !== "playing" || revealingRow !== null || busy;
 
@@ -172,14 +175,25 @@ export function useSpeedGame(kind: SpeedKind) {
 
   const marks = run?.marks ?? [];
   const settled = revealingRow === null ? guesses.length : revealingRow;
-  const statuses = useMemo(() => keyStatusesFromMarks(guesses.slice(0, settled), marks), [guesses, settled, marks]);
-  const best = useMemo(() => (userId ? bestSpeedRun(saved.speedRuns) : null), [userId, saved.speedRuns]);
+  const statuses = useMemo(
+    () => keyStatusesFromMarks(guesses.slice(0, settled), marks),
+    [guesses, settled, marks],
+  );
+  const best = useMemo(
+    () => (userId ? bestSpeedRun(saved.speedRuns) : null),
+    [userId, saved.speedRuns],
+  );
   const puzzle = data?.puzzle ?? getDailyPuzzle();
 
   return {
     kind,
     /** "loading" until the account is known and the run has been fetched. */
-    account: auth.status === "signedOut" ? ("signedOut" as const) : data ? ("ready" as const) : ("loading" as const),
+    account:
+      auth.status === "signedOut"
+        ? ("signedOut" as const)
+        : data
+          ? ("ready" as const)
+          : ("loading" as const),
     failed: query.isError,
     retry: () => void query.refetch(),
     busy,

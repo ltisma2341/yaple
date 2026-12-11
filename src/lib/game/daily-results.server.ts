@@ -13,7 +13,10 @@ export type SavedDailyResult = {
 };
 
 /** Checks a finished daily game against that day's word and works out its result; null when it is not a real finished game. */
-export function checkDailyGame(game: SubmittedGame, now: Date = new Date()): Omit<SavedDailyResult, "completedAt"> | null {
+export function checkDailyGame(
+  game: SubmittedGame,
+  now: Date = new Date(),
+): Omit<SavedDailyResult, "completedAt"> | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(game.puzzleId)) return null;
   const date = new Date(`${game.puzzleId}T00:00:00Z`);
   if (Number.isNaN(date.getTime()) || puzzleIdFor(date) !== game.puzzleId) return null;
@@ -39,7 +42,10 @@ export function checkDailyGame(game: SubmittedGame, now: Date = new Date()): Omi
 }
 
 /** Saves the player's finished daily games (the first result for a day is kept) and returns everything saved. */
-export async function syncDailyResults(userId: string, games: SubmittedGame[]): Promise<SavedDailyResult[]> {
+export async function syncDailyResults(
+  userId: string,
+  games: SubmittedGame[],
+): Promise<SavedDailyResult[]> {
   const { supabaseAdmin: db } = await import("@/integrations/supabase/client.server");
   const rows = games.flatMap((game) => {
     const checked = checkDailyGame(game);
@@ -57,7 +63,9 @@ export async function syncDailyResults(userId: string, games: SubmittedGame[]): 
       : [];
   });
   if (rows.length > 0) {
-    const { error } = await db.from("daily_results").upsert(rows, { onConflict: "user_id,puzzle_id", ignoreDuplicates: true });
+    const { error } = await db
+      .from("daily_results")
+      .upsert(rows, { onConflict: "user_id,puzzle_id", ignoreDuplicates: true });
     if (error) throw new Error("Could not save daily results");
   }
   const { data, error } = await db

@@ -26,7 +26,8 @@ export function startAuth(onIdentityChange: (event: AuthChangeEvent) => void): (
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     apply(session);
     if (event === "SIGNED_OUT") setSpeedHistory([], []);
-    if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") onIdentityChange(event);
+    if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED")
+      onIdentityChange(event);
   });
   return () => data.subscription.unsubscribe();
 }

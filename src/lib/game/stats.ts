@@ -34,7 +34,8 @@ export function computeStats(games: readonly GameRecord[], todayNumber: number):
       wins += 1;
       const slot = game.guesses.length - 1;
       distribution[slot] = (distribution[slot] ?? 0) + 1;
-      run = prev && prev.status === "won" && prev.puzzleNumber === game.puzzleNumber - 1 ? run + 1 : 1;
+      run =
+        prev && prev.status === "won" && prev.puzzleNumber === game.puzzleNumber - 1 ? run + 1 : 1;
     } else {
       run = 0;
     }
@@ -70,7 +71,9 @@ export type SpeedStats = {
   bestFreePoints: number;
 };
 
-export function computeSpeedStats(state: Pick<AppState, "dailySpeedRuns" | "speedRuns">): SpeedStats {
+export function computeSpeedStats(
+  state: Pick<AppState, "dailySpeedRuns" | "speedRuns">,
+): SpeedStats {
   const daily = Object.values(state.dailySpeedRuns);
   const solved = daily.filter((run) => run.solved);
   return {

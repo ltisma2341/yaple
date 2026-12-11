@@ -15,7 +15,9 @@ export function puzzleIdFor(date: Date): string {
  */
 export function getDailyPuzzle(now: Date = new Date()): DailyPuzzle {
   const id = puzzleIdFor(now);
-  const days = Math.round((Date.parse(`${id}T00:00:00Z`) - Date.parse(`${FIRST_PUZZLE_DATE}T00:00:00Z`)) / DAY_MS);
+  const days = Math.round(
+    (Date.parse(`${id}T00:00:00Z`) - Date.parse(`${FIRST_PUZZLE_DATE}T00:00:00Z`)) / DAY_MS,
+  );
   return { id, number: days + 1, answer: TEST_WORD };
 }
 

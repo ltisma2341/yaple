@@ -122,7 +122,10 @@ export const SPEED_WORDS = [
 ] as const;
 
 /** A random Speed Rush word, skipping the ones in `avoid` when others are left. */
-export function pickSpeedWord(avoid: readonly string[] = [], random: () => number = Math.random): string {
+export function pickSpeedWord(
+  avoid: readonly string[] = [],
+  random: () => number = Math.random,
+): string {
   const pool = SPEED_WORDS.filter((word) => !avoid.includes(word));
   const from = pool.length > 0 ? pool : SPEED_WORDS;
   return from[Math.floor(random() * from.length)] ?? SPEED_WORDS[0];

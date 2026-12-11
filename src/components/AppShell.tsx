@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { isSpeedPath } from "@/components/game/ModeSwitch";
 import { HowToPlay } from "@/components/HowToPlay";
 import { Logo } from "@/components/Logo";
+import { useAuth } from "@/lib/auth";
 
 const NAV = [
   { to: "/", label: "Play", short: "Play", icon: Grid3x3 },
@@ -16,6 +17,7 @@ const NAV = [
 export function AppShell({ children }: { children: ReactNode }) {
   // Speed Rush is the second game mode, so it keeps the play tab lit.
   const onSpeed = useLocation({ select: (location) => isSpeedPath(location.pathname) });
+  const signedIn = useAuth().status === "signedIn";
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 h-(--header-h) border-b border-border bg-background/80 backdrop-blur-md">
@@ -40,7 +42,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             ))}
           </nav>
-          <HowToPlay />
+          <div className="flex shrink-0 items-center gap-1">
+            <Link
+              to="/premium"
+              className="rounded-full px-2.5 py-1.5 text-sm font-medium text-present transition-colors hover:text-foreground"
+            >
+              Premium
+            </Link>
+            <Link
+              to="/auth"
+              className="rounded-full px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {signedIn ? "Account" : "Sign in"}
+            </Link>
+            <HowToPlay />
+          </div>
         </div>
       </header>
 

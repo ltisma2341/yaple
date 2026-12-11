@@ -10,15 +10,22 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DailySpeedRouteImport } from './routes/daily-speed'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
+import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as SpeedRouteImport } from './routes/speed'
 import { Route as StatisticsRouteImport } from './routes/statistics'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DailySpeedRoute = DailySpeedRouteImport.update({
@@ -36,6 +43,11 @@ const LeaderboardRoute = LeaderboardRouteImport.update({
   path: '/leaderboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PremiumRoute = PremiumRouteImport.update({
+  id: '/premium',
+  path: '/premium',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpeedRoute = SpeedRouteImport.update({
   id: '/speed',
   path: '/speed',
@@ -49,26 +61,32 @@ const StatisticsRoute = StatisticsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/premium': typeof PremiumRoute
   '/speed': typeof SpeedRoute
   '/statistics': typeof StatisticsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/premium': typeof PremiumRoute
   '/speed': typeof SpeedRoute
   '/statistics': typeof StatisticsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
   '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
   '/leaderboard': typeof LeaderboardRoute
+  '/premium': typeof PremiumRoute
   '/speed': typeof SpeedRoute
   '/statistics': typeof StatisticsRoute
 }
@@ -76,34 +94,42 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/auth'
     | '/daily-speed'
     | '/friends'
     | '/leaderboard'
+    | '/premium'
     | '/speed'
     | '/statistics'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/auth'
     | '/daily-speed'
     | '/friends'
     | '/leaderboard'
+    | '/premium'
     | '/speed'
     | '/statistics'
   id:
     | '__root__'
     | '/'
+    | '/auth'
     | '/daily-speed'
     | '/friends'
     | '/leaderboard'
+    | '/premium'
     | '/speed'
     | '/statistics'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthRoute: typeof AuthRoute
   DailySpeedRoute: typeof DailySpeedRoute
   FriendsRoute: typeof FriendsRoute
   LeaderboardRoute: typeof LeaderboardRoute
+  PremiumRoute: typeof PremiumRoute
   SpeedRoute: typeof SpeedRoute
   StatisticsRoute: typeof StatisticsRoute
 }
@@ -115,6 +141,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/daily-speed': {
@@ -138,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LeaderboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/premium': {
+      id: '/premium'
+      path: '/premium'
+      fullPath: '/premium'
+      preLoaderRoute: typeof PremiumRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/speed': {
       id: '/speed'
       path: '/speed'
@@ -157,9 +197,11 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthRoute: AuthRoute,
   DailySpeedRoute: DailySpeedRoute,
   FriendsRoute: FriendsRoute,
   LeaderboardRoute: LeaderboardRoute,
+  PremiumRoute: PremiumRoute,
   SpeedRoute: SpeedRoute,
   StatisticsRoute: StatisticsRoute,
 }

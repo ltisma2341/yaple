@@ -54,6 +54,7 @@ export function percentOf(count: number, total: number): number {
 /** Share of counted players (0-100) who did worse than the given result: more attempts, or no solve. */
 export function betterThanPercent(summary: DailySummary, attempts: number | null): number {
   if (attempts === null) return 0;
-  const worse = summary.distribution.slice(attempts).reduce((sum, n) => sum + n, 0) + summary.failed;
+  const worse =
+    summary.distribution.slice(attempts).reduce((sum, n) => sum + n, 0) + summary.failed;
   return percentOf(worse, summary.total);
 }

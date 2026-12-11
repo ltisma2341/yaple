@@ -53,8 +53,10 @@ export type SpeedState = {
   history: { regular: FinishedRun[]; daily: FinishedRun[] };
 };
 
-export type GuessResult = { ok: true; state: SpeedState } | { ok: false; reason: "invalid" | "duplicate" | "gone" };
-export type StartResult = { ok: true; state: SpeedState } | { ok: false; reason: "limit"; state: SpeedState };
+export type GuessResult =
+  { ok: true; state: SpeedState } | { ok: false; reason: "invalid" | "duplicate" | "gone" };
+export type StartResult =
+  { ok: true; state: SpeedState } | { ok: false; reason: "limit"; state: SpeedState };
 
 async function admin(): Promise<Admin> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -102,7 +104,12 @@ async function isPremium(db: Admin, userId: string): Promise<boolean> {
 async function expireStaleRuns(db: Admin, userId: string, now: number): Promise<void> {
   await db
     .from("speed_runs")
-    .update({ status: "lost", elapsed_ms: SPEED_STALE_RUN_MS, points: 0, completed_at: new Date(now).toISOString() })
+    .update({
+      status: "lost",
+      elapsed_ms: SPEED_STALE_RUN_MS,
+      points: 0,
+      completed_at: new Date(now).toISOString(),
+    })
     .eq("user_id", userId)
     .eq("kind", "regular")
     .eq("status", "playing")
@@ -121,12 +128,19 @@ export async function loadSpeedState(
 
   const [premium, rows] = await Promise.all([
     isPremium(db, userId),
-    db.from("speed_runs").select("*").eq("user_id", userId).order("started_at", { ascending: false }).limit(1000),
+    db
+      .from("speed_runs")
+      .select("*")
+      .eq("user_id", userId)
+      .order("started_at", { ascending: false })
+      .limit(1000),
   ]);
   if (rows.error) throw new Error("Could not load Speed Rush runs");
   const all = rows.data;
 
-  const startedToday = all.filter((row) => row.kind === "regular" && row.puzzle_id === puzzle.id).length;
+  const startedToday = all.filter(
+    (row) => row.kind === "regular" && row.puzzle_id === puzzle.id,
+  ).length;
   const open =
     kind === "daily"
       ? all.find((row) => row.kind === "daily" && row.puzzle_id === puzzle.id)
@@ -140,7 +154,10 @@ export async function loadSpeedState(
     runsLeft: freeRunsLeft(startedToday, premium),
     current: current ? view(current, now) : null,
     history: {
-      regular: done.filter((row) => row.kind === "regular").map(finished).reverse(),
+      regular: done
+        .filter((row) => row.kind === "regular")
+        .map(finished)
+        .reverse(),
       daily: done.filter((row) => row.kind === "daily").map(finished),
     },
   };
@@ -152,14 +169,19 @@ export async function startSpeedRun(userId: string, kind: ServerSpeedKind): Prom
   const before = await loadSpeedState(userId, kind, undefined, now);
   // A run already open (or today's daily run already played) is returned as it is.
   if (before.current) return { ok: true, state: before };
-  if (kind === "regular" && before.runsLeft === 0) return { ok: false, reason: "limit", state: before };
+  if (kind === "regular" && before.runsLeft === 0)
+    return { ok: false, reason: "limit", state: before };
 
   const puzzle = getDailyPuzzle(new Date(now));
   const dailyWord = getDailySpeedWord(puzzle.number);
   const word =
     kind === "daily"
       ? dailyWord
-      : pickSpeedWord([...before.history.regular.slice(-10).map((run) => run.word), puzzle.answer, dailyWord]);
+      : pickSpeedWord([
+          ...before.history.regular.slice(-10).map((run) => run.word),
+          puzzle.answer,
+          dailyWord,
+        ]);
 
   // The unique indexes on speed_runs stop a second daily run or a second open regular run.
   const { error } = await db
@@ -169,12 +191,17 @@ export async function startSpeedRun(userId: string, kind: ServerSpeedKind): Prom
   return { ok: true, state: await loadSpeedState(userId, kind) };
 }
 
-export async function submitSpeedGuess(userId: string, runId: string, rawGuess: string): Promise<GuessResult> {
+export async function submitSpeedGuess(
+  userId: string,
+  runId: string,
+  rawGuess: string,
+): Promise<GuessResult> {
   // The clock stops when the guess arrives, before any checks.
   const now = Date.now();
   const db = await admin();
   const guess = rawGuess.toUpperCase();
-  if (guess.length !== WORD_LENGTH || !/^[A-Z]+$/.test(guess)) return { ok: false, reason: "invalid" };
+  if (guess.length !== WORD_LENGTH || !/^[A-Z]+$/.test(guess))
+    return { ok: false, reason: "invalid" };
 
   const { data: run } = await db
     .from("speed_runs")
@@ -200,7 +227,11 @@ export async function submitSpeedGuess(userId: string, runId: string, rawGuess: 
             guesses,
             status: solved ? "won" : "lost",
             elapsed_ms: elapsedMs,
-            points: scoreForSpeedRun({ solved, elapsedMs, wrongGuesses: solved ? guesses.length - 1 : guesses.length }),
+            points: scoreForSpeedRun({
+              solved,
+              elapsedMs,
+              wrongGuesses: solved ? guesses.length - 1 : guesses.length,
+            }),
             completed_at: new Date(now).toISOString(),
           }
         : { guesses },

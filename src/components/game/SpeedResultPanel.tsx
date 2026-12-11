@@ -31,7 +31,6 @@ export function SpeedResultPanel({
   isBest,
   runsLeft,
   onPlayAgain,
-  onReset,
 }: SpeedResultPanelProps) {
   const countdown = useCountdown();
   const daily = kind === "daily";
@@ -164,7 +163,11 @@ export function SpeedResultPanel({
       )}
 
       {outOfRuns && (
-        <Button asChild variant="outline" className="mt-2 w-full border-present/50 text-present hover:text-present">
+        <Button
+          asChild
+          variant="outline"
+          className="mt-2 w-full border-present/50 text-present hover:text-present"
+        >
           <Link to="/premium">
             <Crown />
             Unlimited runs with Premium
