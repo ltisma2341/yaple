@@ -118,7 +118,7 @@ export function SpeedGameScreen({ kind }: { kind: SpeedKind }) {
               <Button
                 size="lg"
                 className="mt-5 w-full max-w-xs"
-                disabled={!game.hydrated}
+                disabled={game.busy}
                 onClick={game.start}
               >
                 <Play />
