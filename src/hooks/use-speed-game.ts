@@ -1,19 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-import { MAX_ATTEMPTS, SPEED_STALE_RUN_MS, WORD_LENGTH } from "@/lib/game/config";
+import { useAuth } from "@/lib/auth";
+import { getSpeedState, startSpeedRunFn, submitSpeedGuessFn } from "@/lib/game.functions";
+import { WORD_LENGTH } from "@/lib/game/config";
 import { isValidWord, preloadDictionary } from "@/lib/game/dictionary";
-import { evaluateGuess, keyStatuses, scoreForSpeedRun } from "@/lib/game/engine";
-import { getDailyPuzzle, puzzleIdFor } from "@/lib/game/puzzle";
-import {
-  bestSpeedRun,
-  discardSpeedRun,
-  freeRunsLeft,
-  resetDailySpeedRun,
-  resetFreeRuns,
-  startDailySpeedRun,
-  startSpeedRun,
-} from "@/lib/game/speed";
-import { getState, updateState, useAppState, useHydrated, type SpeedRun } from "@/lib/game/store";
+import { keyStatusesFromMarks } from "@/lib/game/engine";
+import { getDailyPuzzle } from "@/lib/game/puzzle";
+import { bestSpeedRun } from "@/lib/game/speed";
+import type { SpeedState } from "@/lib/game/speed.server";
+import { setSpeedHistory, useAppState, type SpeedRun } from "@/lib/game/store";
 
 const NO_GUESSES: readonly string[] = [];
 const REVEAL_MS = 4 * 220 + 520 + 80;
@@ -23,55 +20,71 @@ export type SpeedPhase = "idle" | "playing" | "finished";
 /** "daily": one shared word and one run per day. "free": regular runs on random words. */
 export type SpeedKind = "daily" | "free";
 
+/**
+ * Speed Rush for a signed-in player. The server owns the word, the clock, the score and the
+ * free-run limit; this hook only shows what the server returns and sends guesses to it.
+ */
 export function useSpeedGame(kind: SpeedKind) {
-  const hydrated = useHydrated();
-  const state = useAppState();
-  const [puzzle, setPuzzle] = useState(() => getDailyPuzzle());
-  /** The regular run that just ended in this visit, kept on screen until the player starts another. */
-  const [lastFreeRun, setLastFreeRun] = useState<SpeedRun | null>(null);
+  const auth = useAuth();
+  const userId = auth.user?.id;
+  const serverKind = kind === "daily" ? "daily" : "regular";
+  const queryClient = useQueryClient();
+  const fetchState = useServerFn(getSpeedState);
+  const startRun = useServerFn(startSpeedRunFn);
+  const sendGuess = useServerFn(submitSpeedGuessFn);
+  const saved = useAppState();
+
+  const queryKey = useMemo(() => ["speed", serverKind, userId] as const, [serverKind, userId]);
+  const query = useQuery({
+    queryKey,
+    queryFn: () => fetchState({ data: { kind: serverKind } }),
+    enabled: userId !== undefined,
+    refetchOnWindowFocus: false,
+  });
+  const data = userId === undefined ? undefined : query.data;
 
   const [current, setCurrent] = useState("");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [shakeNonce, setShakeNonce] = useState(0);
   const [revealingRow, setRevealingRow] = useState<number | null>(null);
-  const [checking, setChecking] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
 
-  const dailyActive =
-    state.dailySpeedActive?.puzzleId === puzzle.id ? state.dailySpeedActive : null;
-  const active = !hydrated ? null : kind === "daily" ? dailyActive : state.speedActive;
-  const finishedRun: SpeedRun | null = !hydrated
-    ? null
-    : kind === "daily"
-      ? (state.dailySpeedRuns[puzzle.id] ?? null)
-      : lastFreeRun;
+  // Finished runs from the server feed the boards and statistics on this device.
+  useEffect(() => {
+    if (data) setSpeedHistory(data.history.regular, data.history.daily);
+  }, [data]);
 
-  const phase: SpeedPhase = active ? "playing" : finishedRun ? "finished" : "idle";
-  const answer = active?.word ?? finishedRun?.word ?? "";
-  const guesses = active?.guesses ?? finishedRun?.guesses ?? NO_GUESSES;
+  const run = data?.current ?? null;
+  const phase: SpeedPhase = !run ? "idle" : run.status === "playing" ? "playing" : "finished";
+  const guesses = run?.guesses ?? NO_GUESSES;
+
+  // The server reports time on the clock; the ticking display is anchored to this device's clock once per run.
+  const anchor = useRef<{ id: string; startedAt: number } | null>(null);
+  if (run && run.status === "playing" && anchor.current?.id !== run.id) {
+    anchor.current = { id: run.id, startedAt: Date.now() - run.elapsedMs };
+  }
+  const startedAt = run && run.status === "playing" ? (anchor.current?.startedAt ?? null) : null;
+
+  const finishedRun: SpeedRun | null = useMemo(
+    () =>
+      run && run.status !== "playing" && run.word
+        ? {
+            id: run.id,
+            word: run.word,
+            guesses: run.guesses,
+            solved: run.status === "won",
+            elapsedMs: run.elapsedMs,
+            points: run.points,
+            completedAt: run.completedAt ?? "",
+          }
+        : null,
+    [run],
+  );
 
   useEffect(() => {
     preloadDictionary();
   }, []);
-
-  // Roll over to the next day's word and free runs when the UTC day changes while the page is open.
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (puzzleIdFor(new Date()) !== puzzle.id) {
-        setPuzzle(getDailyPuzzle());
-        setCurrent("");
-        setCelebrate(false);
-      }
-    }, 15_000);
-    return () => window.clearInterval(timer);
-  }, [puzzle.id]);
-
-  // A regular run left open long ago is dropped rather than resumed with a huge time on the clock.
-  useEffect(() => {
-    if (kind !== "free") return;
-    const run = getState().speedActive;
-    if (run && Date.now() - run.startedAt > SPEED_STALE_RUN_MS) discardSpeedRun();
-  }, [kind]);
 
   useEffect(() => {
     if (!notice) return;
@@ -94,28 +107,26 @@ export function useSpeedGame(kind: SpeedKind) {
     },
     [say],
   );
+  const show = useCallback((state: SpeedState) => queryClient.setQueryData(queryKey, state), [queryClient, queryKey]);
 
-  const locked = phase !== "playing" || revealingRow !== null || checking;
+  const locked = phase !== "playing" || revealingRow !== null || busy;
 
-  const clearBoard = useCallback(() => {
-    setLastFreeRun(null);
-    setCurrent("");
-    setRevealingRow(null);
-    setCelebrate(false);
-    setShakeNonce(0);
-  }, []);
-
-  const start = useCallback(() => {
-    const started = kind === "daily" ? startDailySpeedRun() : startSpeedRun();
-    if (started) clearBoard();
-  }, [kind, clearBoard]);
-
-  /** Test mode: play today's daily run again, or get today's free runs back. */
-  const reset = useCallback(() => {
-    if (kind === "daily") resetDailySpeedRun(puzzle.id);
-    else resetFreeRuns();
-    clearBoard();
-  }, [kind, puzzle.id, clearBoard]);
+  const start = useCallback(async () => {
+    if (busy || userId === undefined) return;
+    setBusy(true);
+    try {
+      const result = await startRun({ data: { kind: serverKind } });
+      setCurrent("");
+      setRevealingRow(null);
+      setCelebrate(false);
+      setShakeNonce(0);
+      show(result.state);
+    } catch {
+      say("Couldn't start the run. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, userId, startRun, serverKind, show, say]);
 
   const addLetter = useCallback(
     (letter: string) => {
@@ -131,92 +142,50 @@ export function useSpeedGame(kind: SpeedKind) {
   }, [locked]);
 
   const submit = useCallback(async () => {
-    if (locked) return;
-    // The clock stops the moment the guess is submitted, not after the word check.
-    const pressedAt = Date.now();
+    if (locked || !run) return;
     const guess = current;
     if (guess.length < WORD_LENGTH) return reject("Not enough letters");
     if (guesses.includes(guess)) return reject("You already tried that word");
 
-    setChecking(true);
-    let valid: boolean;
+    setBusy(true);
     try {
-      valid = guess === answer || (await isValidWord(guess));
-    } catch {
-      setChecking(false);
-      return say("Couldn't check that word. Try again.");
-    }
-    setChecking(false);
-    if (!valid) return reject("Not in word list");
-
-    const saved = getState();
-    const daily = kind === "daily" ? saved.dailySpeedActive : null;
-    const run = kind === "daily" ? daily : saved.speedActive;
-    if (!run) return;
-    const next = [...run.guesses, guess];
-    const solved = guess === run.word;
-
-    if (!solved && next.length < MAX_ATTEMPTS) {
-      updateState((s) =>
-        daily
-          ? { ...s, dailySpeedActive: { ...daily, guesses: next } }
-          : { ...s, speedActive: { ...run, guesses: next } },
-      );
-    } else {
-      const elapsedMs = Math.max(0, pressedAt - run.startedAt);
-      const record: SpeedRun = {
-        id: `${run.startedAt}`,
-        word: run.word,
-        guesses: next,
-        solved,
-        elapsedMs,
-        points: scoreForSpeedRun({
-          solved,
-          elapsedMs,
-          wrongGuesses: solved ? next.length - 1 : next.length,
-        }),
-        completedAt: new Date(pressedAt).toISOString(),
-      };
-      if (daily) {
-        updateState((s) => ({
-          ...s,
-          dailySpeedActive: null,
-          dailySpeedRuns: {
-            ...s.dailySpeedRuns,
-            [daily.puzzleId]: {
-              ...record,
-              puzzleId: daily.puzzleId,
-              puzzleNumber: daily.puzzleNumber,
-            },
-          },
-        }));
-      } else {
-        setLastFreeRun(record);
-        updateState((s) => ({ ...s, speedActive: null, speedRuns: [...s.speedRuns, record] }));
+      // Checked here first so a typo costs no round trip; the server checks again.
+      if (!(await isValidWord(guess))) return reject("Not in word list");
+      const result = await sendGuess({ data: { runId: run.id, guess } });
+      if (!result.ok) {
+        if (result.reason === "invalid") return reject("Not in word list");
+        if (result.reason === "duplicate") return reject("You already tried that word");
+        say("This run has ended.");
+        await query.refetch();
+        return;
       }
+      show(result.state);
+      setCurrent("");
+      setRevealingRow(guesses.length);
+      setCelebrate(result.state.current?.status === "won");
+    } catch {
+      say("Couldn't reach the game server. Try again.");
+    } finally {
+      setBusy(false);
     }
-    setCurrent("");
-    setRevealingRow(next.length - 1);
-    setCelebrate(solved);
-  }, [locked, current, guesses, answer, kind, reject, say]);
+  }, [locked, run, current, guesses, reject, say, sendGuess, show, query]);
 
-  const marks = useMemo(() => guesses.map((g) => evaluateGuess(g, answer)), [guesses, answer]);
+  const marks = run?.marks ?? [];
   const settled = revealingRow === null ? guesses.length : revealingRow;
-  const statuses = useMemo(
-    () => keyStatuses(guesses.slice(0, settled), answer),
-    [guesses, settled, answer],
-  );
-  const best = useMemo(
-    () => (hydrated ? bestSpeedRun(state.speedRuns) : null),
-    [hydrated, state.speedRuns],
-  );
+  const statuses = useMemo(() => keyStatusesFromMarks(guesses.slice(0, settled), marks), [guesses, settled, marks]);
+  const best = useMemo(() => (userId ? bestSpeedRun(saved.speedRuns) : null), [userId, saved.speedRuns]);
+  const puzzle = data?.puzzle ?? getDailyPuzzle();
 
   return {
     kind,
-    hydrated,
+    /** "loading" until the account is known and the run has been fetched. */
+    account: auth.status === "signedOut" ? ("signedOut" as const) : data ? ("ready" as const) : ("loading" as const),
+    failed: query.isError,
+    retry: () => void query.refetch(),
+    busy,
     puzzle,
     phase,
-    startedAt: active?.startedAt ?? null,
+    startedAt,
     finishedRun,
     /** True once the last row has finished flipping and the result can be shown. */
     showResult: phase === "finished" && revealingRow === null,
@@ -230,11 +199,11 @@ export function useSpeedGame(kind: SpeedKind) {
     statuses,
     /** Best regular run so far. */
     best,
-    /** Regular runs left today; null when the plan has no limit or before saved data has loaded. */
-    runsLeft: hydrated ? freeRunsLeft(state) : null,
-    dailyDone: hydrated && state.dailySpeedRuns[puzzle.id] !== undefined,
-    start,
-    reset,
+    /** Regular runs left today; null when the plan has no limit. */
+    runsLeft: data ? data.runsLeft : null,
+    premium: data?.premium ?? false,
+    dailyDone: data ? data.history.daily.some((r) => r.puzzleId === data.puzzle.id) : false,
+    start: () => void start(),
     addLetter,
     removeLetter,
     submit,

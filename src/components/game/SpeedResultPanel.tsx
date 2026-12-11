@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { RotateCcw, Trophy } from "lucide-react";
+import { Crown, RotateCcw, Trophy } from "lucide-react";
 
 import { ShareButton } from "@/components/ShareButton";
 import { Button } from "@/components/ui/button";
@@ -22,8 +22,6 @@ type SpeedResultPanelProps = {
   /** Regular runs left today; null when not limited. */
   runsLeft: number | null;
   onPlayAgain: () => void;
-  /** Test mode: play the daily run again, or get today's free runs back. */
-  onReset: () => void;
 };
 
 export function SpeedResultPanel({
@@ -165,15 +163,13 @@ export function SpeedResultPanel({
         </>
       )}
 
-      {TEST_MODE && (daily || outOfRuns) && (
-        <button
-          type="button"
-          onClick={onReset}
-          className="mx-auto mt-2 flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          <RotateCcw className="size-3" />
-          {daily ? "Test mode: play today's daily run again" : "Test mode: reset today's free runs"}
-        </button>
+      {outOfRuns && (
+        <Button asChild variant="outline" className="mt-2 w-full border-present/50 text-present hover:text-present">
+          <Link to="/premium">
+            <Crown />
+            Unlimited runs with Premium
+          </Link>
+        </Button>
       )}
     </section>
   );

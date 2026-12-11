@@ -1,4 +1,5 @@
 import {
+  FREE_SPEED_RUNS_PER_DAY,
   MAX_ATTEMPTS,
   SCORE_BY_ATTEMPT,
   SPEED_BASE_SCORE,
@@ -54,6 +55,22 @@ export function keyStatuses(guesses: readonly string[], answer: string): Record<
   return out;
 }
 
+/** Same as keyStatuses, for guesses whose marks are already known (the server checked them). */
+export function keyStatusesFromMarks(
+  guesses: readonly string[],
+  marks: readonly (readonly LetterMark[])[],
+): Record<string, LetterMark> {
+  const out: Record<string, LetterMark> = {};
+  guesses.forEach((guess, row) => {
+    [...guess.toUpperCase()].forEach((ch, i) => {
+      const mark = marks[row]?.[i];
+      const prev = out[ch];
+      if (mark && (!prev || MARK_RANK[mark] > MARK_RANK[prev])) out[ch] = mark;
+    });
+  });
+  return out;
+}
+
 export type ShareInput = {
   puzzleNumber: number;
   rows: readonly LetterMark[][];
@@ -93,4 +110,10 @@ export function formatElapsed(ms: number): string {
   const minutes = Math.floor(tenths / 600);
   const seconds = Math.floor((tenths % 600) / 10);
   return `${minutes}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
+}
+
+/** Regular Speed Rush runs a player may still start today; null when their plan has no limit. */
+export function freeRunsLeft(startedToday: number, unlimited: boolean): number | null {
+  if (unlimited) return null;
+  return Math.max(0, FREE_SPEED_RUNS_PER_DAY - startedToday);
 }

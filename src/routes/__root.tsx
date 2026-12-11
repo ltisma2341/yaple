@@ -12,7 +12,9 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { AccountSync } from "../components/AccountSync";
 import { AppShell } from "../components/AppShell";
+import { startAuth } from "../lib/auth";
 
 function NotFoundComponent() {
   return (
@@ -132,10 +134,22 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+
+  // The app's single auth listener: refresh what depends on who is signed in.
+  useEffect(
+    () =>
+      startAuth((event) => {
+        void router.invalidate();
+        if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+      }),
+    [router, queryClient],
+  );
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <AccountSync />
       <AppShell>
         <Outlet />
       </AppShell>

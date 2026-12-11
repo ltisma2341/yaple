@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Lock, Play, RotateCcw, Zap } from "lucide-react";
+import { Crown, Lock, LogIn, Play, Zap } from "lucide-react";
 
 import { Board } from "@/components/game/Board";
 import { Keyboard } from "@/components/game/Keyboard";
@@ -16,7 +16,6 @@ import {
   SPEED_BASE_SCORE,
   SPEED_SECONDS_PER_POINT,
   SPEED_WRONG_GUESS_PENALTY,
-  TEST_MODE,
 } from "@/lib/game/config";
 import { formatElapsed } from "@/lib/game/engine";
 
@@ -34,7 +33,7 @@ export function SpeedGameScreen({ kind }: { kind: SpeedKind }) {
   return (
     <div
       data-testid="speed-game"
-      data-ready={game.hydrated}
+      data-ready={game.account !== "loading"}
       data-phase={game.phase}
       className="mx-auto flex h-[calc(100dvh-var(--header-h)-var(--tabbar-h))] max-h-[53rem] min-h-[34rem] w-full max-w-lg flex-col gap-3 px-3 pb-3 pt-3 sm:pb-6"
     >
@@ -59,8 +58,23 @@ export function SpeedGameScreen({ kind }: { kind: SpeedKind }) {
 
       {idle ? (
         <div className="flex min-h-0 flex-1 items-center justify-center">
-          {outOfRuns ? (
-            <OutOfRuns dailyDone={game.dailyDone} onReset={game.reset} />
+          {game.account === "signedOut" ? (
+            <SignInPrompt kind={kind} />
+          ) : game.account === "loading" ? (
+            <p className="text-sm text-muted-foreground" role="status">
+              {game.failed ? (
+                <>
+                  Couldn't load your runs.{" "}
+                  <button type="button" className="cursor-pointer font-medium text-foreground underline underline-offset-4" onClick={game.retry}>
+                    Try again
+                  </button>
+                </>
+              ) : (
+                "Loading your runs…"
+              )}
+            </p>
+          ) : outOfRuns ? (
+            <OutOfRuns dailyDone={game.dailyDone} />
           ) : (
             <section className="rise-in w-full rounded-2xl border border-border bg-surface/80 p-5 text-center shadow-glow sm:p-7">
               <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-present/15 text-present">
@@ -168,7 +182,6 @@ export function SpeedGameScreen({ kind }: { kind: SpeedKind }) {
           isBest={!daily && game.best?.id === run.id && run.solved}
           runsLeft={game.runsLeft}
           onPlayAgain={game.start}
-          onReset={game.reset}
         />
       ) : (
         <Keyboard
@@ -183,7 +196,31 @@ export function SpeedGameScreen({ kind }: { kind: SpeedKind }) {
   );
 }
 
-function OutOfRuns({ dailyDone, onReset }: { dailyDone: boolean; onReset: () => void }) {
+function SignInPrompt({ kind }: { kind: SpeedKind }) {
+  return (
+    <section
+      data-testid="speed-sign-in"
+      className="rise-in w-full rounded-2xl border border-border bg-surface/80 p-5 text-center shadow-glow sm:p-7"
+    >
+      <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-present/15 text-present">
+        <Zap className="size-6" />
+      </span>
+      <h2 className="mt-4 text-2xl font-bold text-foreground">Sign in to play Speed Rush</h2>
+      <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
+        Speed Rush runs are timed and scored on the game server, so they need a free account. Your runs then follow you
+        to every device. Daily Word stays open to everyone.
+      </p>
+      <Button asChild size="lg" className="mt-5 w-full max-w-xs">
+        <Link to="/auth" search={{ redirect: kind === "daily" ? "/daily-speed" : "/speed" }}>
+          <LogIn />
+          Sign in or create an account
+        </Link>
+      </Button>
+    </section>
+  );
+}
+
+function OutOfRuns({ dailyDone }: { dailyDone: boolean }) {
   const countdown = useCountdown();
   return (
     <section
@@ -193,11 +230,10 @@ function OutOfRuns({ dailyDone, onReset }: { dailyDone: boolean; onReset: () => 
       <span className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
         <Lock className="size-6" />
       </span>
-      <h2 className="mt-4 text-2xl font-bold text-foreground">
-        That's today's {FREE_SPEED_RUNS_PER_DAY} free runs
-      </h2>
+      <h2 className="mt-4 text-2xl font-bold text-foreground">That's today's {FREE_SPEED_RUNS_PER_DAY} free runs</h2>
       <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-        Free players get {FREE_SPEED_RUNS_PER_DAY} regular Speed Rush runs a day.
+        Free players get {FREE_SPEED_RUNS_PER_DAY} regular Speed Rush runs a day. Premium players can keep practising
+        without a limit.
       </p>
       <div className="mx-auto mt-4 flex max-w-xs items-center justify-between rounded-xl bg-muted/60 px-4 py-2.5 text-sm">
         <span className="text-muted-foreground">New free runs in</span>
@@ -205,30 +241,19 @@ function OutOfRuns({ dailyDone, onReset }: { dailyDone: boolean; onReset: () => 
           {countdown ?? "--:--:--"}
         </span>
       </div>
-      <div className="mx-auto mt-4 max-w-sm rounded-xl border border-dashed border-present/40 px-4 py-3">
-        <p className="text-sm font-semibold text-foreground">Unlimited runs — coming soon</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Paying players will get unlimited regular runs. Payments aren't set up yet, so nobody can
-          be charged.
-        </p>
-      </div>
+      <Button asChild size="lg" className="mt-5 w-full max-w-xs">
+        <Link to="/premium">
+          <Crown />
+          See Premium
+        </Link>
+      </Button>
       {!dailyDone && (
-        <Button asChild size="lg" className="mt-5 w-full max-w-xs">
+        <Button asChild size="lg" variant="secondary" className="mt-2 w-full max-w-xs">
           <Link to="/daily-speed">
             <Zap />
             Play today's Daily Speed Rush
           </Link>
         </Button>
-      )}
-      {TEST_MODE && (
-        <button
-          type="button"
-          onClick={onReset}
-          className="mx-auto mt-4 flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-        >
-          <RotateCcw className="size-3" />
-          Test mode: reset today's free runs
-        </button>
       )}
     </section>
   );

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import { betterThanPercent, getDailyResults, percentOf, summarizeResults } from "@/lib/game/community";
-import { buildShareText, evaluateGuess, keyStatuses, scoreForAttempt, scoreForSpeedRun } from "@/lib/game/engine";
-import { SPEED_WORDS, bestSpeedRun, freeRunsLeft, getDailySpeedWord } from "@/lib/game/speed";
+import { buildShareText, evaluateGuess, keyStatuses, freeRunsLeft, scoreForAttempt, scoreForSpeedRun } from "@/lib/game/engine";
+import { checkDailyGame } from "@/lib/game/daily-results.server";
+import { bestSpeedRun } from "@/lib/game/speed";
+import { SPEED_WORDS, getDailySpeedWord } from "@/lib/game/speed-words.server";
 import { computeSpeedStats } from "@/lib/game/stats";
 import { EMPTY_STATE, type SpeedRun } from "@/lib/game/store";
 import { isValidWord } from "@/lib/game/dictionary";
@@ -155,35 +157,38 @@ describe("daily player statistics", () => {
 });
 
 describe("free regular speed runs", () => {
-  const day = Date.UTC(2026, 11, 11);
-  const runAt = (startedAt: number): SpeedRun => ({
-    id: `${startedAt}`,
-    word: "CRANE",
-    guesses: ["CRANE"],
-    solved: true,
-    elapsedMs: 4000,
-    points: 98,
-    completedAt: new Date(startedAt + 4000).toISOString(),
-  });
-  const noon = day + 12 * 3_600_000;
-
-  it("gives a free player 3 runs a day", () => {
-    expect(freeRunsLeft(EMPTY_STATE, noon)).toBe(3);
-    expect(freeRunsLeft({ ...EMPTY_STATE, speedRuns: [runAt(day + 1000)] }, noon)).toBe(2);
-    const three = { ...EMPTY_STATE, speedRuns: [runAt(day + 1000), runAt(day + 2000), runAt(day + 3000)] };
-    expect(freeRunsLeft(three, noon)).toBe(0);
+  it("gives a free player 3 runs a day and never goes below zero", () => {
+    expect([0, 1, 2, 3, 4].map((started) => freeRunsLeft(started, false))).toEqual([3, 2, 1, 0, 0]);
   });
 
-  it("counts a run still in progress and never goes below zero", () => {
-    const open = { word: "CRANE", startedAt: day + 9000, guesses: [] };
-    const state = { ...EMPTY_STATE, speedRuns: [runAt(day + 1000), runAt(day + 2000)], speedActive: open };
-    expect(freeRunsLeft(state, noon)).toBe(0);
-    expect(freeRunsLeft({ ...state, speedRuns: [...state.speedRuns, runAt(day + 3000)] }, noon)).toBe(0);
+  it("does not limit a Premium player", () => {
+    expect(freeRunsLeft(0, true)).toBeNull();
+    expect(freeRunsLeft(50, true)).toBeNull();
+  });
+});
+
+describe("saving daily results to an account", () => {
+  const now = new Date("2026-12-13T10:00:00Z");
+
+  it("works out the result on the server from the guesses", () => {
+    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["crane", "BLAZE"] }, now)).toEqual({
+      puzzleId: "2026-12-12",
+      puzzleNumber: 2,
+      guesses: ["CRANE", "BLAZE"],
+      status: "won",
+      points: 80,
+    });
+    const miss = ["CRANE", "STONE", "HOUSE", "LIGHT", "MUSIC", "PLANT"];
+    expect(checkDailyGame({ puzzleId: "2026-12-11", guesses: miss }, now)).toMatchObject({ status: "lost", points: 0 });
   });
 
-  it("starts fresh the next day", () => {
-    const three = { ...EMPTY_STATE, speedRuns: [runAt(day + 1000), runAt(day + 2000), runAt(day + 3000)] };
-    expect(freeRunsLeft(three, noon + 86_400_000)).toBe(3);
+  it("rejects unfinished, future, malformed and tampered games", () => {
+    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["CRANE"] }, now)).toBeNull();
+    expect(checkDailyGame({ puzzleId: "2026-12-14", guesses: ["BLAZE"] }, now)).toBeNull();
+    expect(checkDailyGame({ puzzleId: "2026-12-10", guesses: ["BLAZE"] }, now)).toBeNull();
+    expect(checkDailyGame({ puzzleId: "yesterday", guesses: ["BLAZE"] }, now)).toBeNull();
+    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["BLAZE", "CRANE"] }, now)).toBeNull();
+    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["BLAZ3"] }, now)).toBeNull();
   });
 });
 

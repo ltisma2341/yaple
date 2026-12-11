@@ -141,6 +141,37 @@ export function resetPuzzle(puzzleId: string): void {
   });
 }
 
+/**
+ * Replaces the saved Speed Rush runs with the signed-in player's runs from the server.
+ * The server is the source of truth; this copy only feeds the boards and statistics.
+ */
+export function setSpeedHistory(regular: SpeedRun[], daily: DailySpeedRun[]): void {
+  updateState((s) => ({
+    ...s,
+    speedRuns: regular,
+    dailySpeedRuns: Object.fromEntries(daily.map((run) => [run.puzzleId, run])),
+    speedActive: null,
+    dailySpeedActive: null,
+  }));
+}
+
+/** Adds daily puzzle results saved in the player's account to this device. */
+export function mergeDailyResults(results: GameRecord[]): void {
+  if (results.length === 0) return;
+  updateState((s) => {
+    const games = { ...s.games };
+    let changed = false;
+    for (const result of results) {
+      const local = games[result.puzzleId];
+      if (!local || local.status === "playing") {
+        games[result.puzzleId] = result;
+        changed = true;
+      }
+    }
+    return changed ? { ...s, games } : s;
+  });
+}
+
 export function clearAllData(): void {
   updateState(() => EMPTY_STATE);
 }
