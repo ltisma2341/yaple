@@ -28,3 +28,12 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- Game rules are pure functions in `src/lib/game/engine.ts` and constants in `config.ts`; UI never re-implements them. Why: one tested source for scoring and tile colours.
+- The daily word comes only from `getDailyPuzzle()` in `src/lib/game/puzzle.ts`. Why: swapping the fixed test word for a server-provided word is a one-function change.
+- Saved player data is read and written only through `src/lib/game/store.ts`. Why: moving from device storage to Supabase accounts touches one module.
+- Leaderboard rows come only from `src/lib/game/leaderboard.ts` and are never invented. Why: a real global board replaces those functions; no fake players.
+- The word list is loaded with a dynamic import in `dictionary.ts`. Why: keeps it out of the first load and the server bundle.
+- The app is dark-only; tile, key and animation styles live in `src/styles.css` as tokens and classes. Why: flip keyframes need shared CSS variables.
