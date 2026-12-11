@@ -4,7 +4,7 @@ export function LogoMark({ className }: { className?: string }) {
       <rect x="24" y="6" width="34" height="34" rx="9" className="fill-present" />
       <rect x="6" y="20" width="38" height="38" rx="10" className="fill-correct" />
       <path
-        d="M14.5 31l4.6 15.5L25 31l5.9 15.5L35.5 31"
+        d="M15.5 30.5L25 41.5l9.5-11M25 41.5V49"
         fill="none"
         className="stroke-background"
         strokeWidth="4.6"
@@ -20,7 +20,7 @@ export function Logo() {
     <span className="flex items-center gap-2.5">
       <LogoMark className="size-8 shrink-0" />
       <span className="font-display text-[1.05rem] font-extrabold tracking-[0.14em] text-foreground">
-        WORD<span className="text-primary"> RUSH</span>
+        YAP<span className="text-primary">LE</span>
       </span>
     </span>
   );

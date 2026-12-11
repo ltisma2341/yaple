@@ -1,3 +1,6 @@
+import { MAX_ATTEMPTS } from "./config";
+import { formatElapsed } from "./engine";
+import { bestSpeedRun } from "./speed";
 import type { AppState } from "./store";
 
 export type LeaderboardEntry = {
@@ -35,6 +38,24 @@ export function getAllTimeEntries(state: AppState): LeaderboardEntry[] {
       name: state.playerName.trim() || "You",
       points: completed.reduce((sum, g) => sum + g.points, 0),
       detail: `${completed.length} ${completed.length === 1 ? "puzzle" : "puzzles"} played`,
+      isYou: true,
+    },
+  ];
+}
+
+/** Speed Rush board: each player's best run. Holds this device's player until a backend provides the rest. */
+export function getSpeedEntries(state: AppState): LeaderboardEntry[] {
+  const best = bestSpeedRun(state.speedRuns);
+  if (!best) return [];
+  const runs = `${state.speedRuns.length} ${state.speedRuns.length === 1 ? "run" : "runs"}`;
+  return [
+    {
+      playerId: "local",
+      name: state.playerName.trim() || "You",
+      points: best.points,
+      detail: best.solved
+        ? `Best run: ${formatElapsed(best.elapsedMs)} · ${best.guesses.length}/${MAX_ATTEMPTS} attempts · ${runs}`
+        : `No solve yet · ${runs}`,
       isYou: true,
     },
   ];

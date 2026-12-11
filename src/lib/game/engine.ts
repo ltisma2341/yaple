@@ -1,4 +1,11 @@
-import { MAX_ATTEMPTS, SCORE_BY_ATTEMPT } from "./config";
+import {
+  MAX_ATTEMPTS,
+  SCORE_BY_ATTEMPT,
+  SPEED_BASE_SCORE,
+  SPEED_MIN_SOLVED_SCORE,
+  SPEED_SECONDS_PER_POINT,
+  SPEED_WRONG_GUESS_PENALTY,
+} from "./config";
 
 export type LetterMark = "correct" | "present" | "absent";
 
@@ -59,5 +66,31 @@ export type ShareInput = {
 export function buildShareText({ puzzleNumber, rows, won, points, url }: ShareInput): string {
   const grid = rows.map((row) => row.map((m) => MARK_EMOJI[m]).join("")).join("\n");
   const tries = won ? `${rows.length}/${MAX_ATTEMPTS}` : `X/${MAX_ATTEMPTS}`;
-  return `WORD RUSH #${puzzleNumber} · ${tries} · ${points} pts\n\n${grid}\n\n${url}`;
+  return `Yaple #${puzzleNumber} · ${tries} · ${points} pts\n\n${grid}\n\n${url}`;
+}
+
+export type SpeedScoreInput = { solved: boolean; elapsedMs: number; wrongGuesses: number };
+
+/** Points lost in a Speed Rush run, split by cause. */
+export function speedPenalties(elapsedMs: number, wrongGuesses: number): { time: number; guesses: number } {
+  return {
+    time: Math.floor(Math.max(0, elapsedMs) / 1000 / SPEED_SECONDS_PER_POINT),
+    guesses: Math.max(0, wrongGuesses) * SPEED_WRONG_GUESS_PENALTY,
+  };
+}
+
+/** Speed Rush points: base score minus time and wrong-guess penalties, never above the base; 0 when not solved. */
+export function scoreForSpeedRun({ solved, elapsedMs, wrongGuesses }: SpeedScoreInput): number {
+  if (!solved) return 0;
+  const penalties = speedPenalties(elapsedMs, wrongGuesses);
+  const raw = SPEED_BASE_SCORE - penalties.time - penalties.guesses;
+  return Math.min(SPEED_BASE_SCORE, Math.max(SPEED_MIN_SOLVED_SCORE, raw));
+}
+
+/** Elapsed time as M:SS.t, for example 1:07.4. */
+export function formatElapsed(ms: number): string {
+  const tenths = Math.floor(Math.max(0, ms) / 100);
+  const minutes = Math.floor(tenths / 600);
+  const seconds = Math.floor((tenths % 600) / 10);
+  return `${minutes}:${String(seconds).padStart(2, "0")}.${tenths % 10}`;
 }

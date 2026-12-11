@@ -19,14 +19,14 @@ import { formatPuzzleDate, getDailyPuzzle } from "@/lib/game/puzzle";
 import { computeStats } from "@/lib/game/stats";
 import { clearAllData, useAppState } from "@/lib/game/store";
 
-const DESCRIPTION = "Your WORD RUSH record: puzzles played, win rate, streaks, points and guess distribution.";
+const DESCRIPTION = "Your Yaple record: puzzles played, win rate, streaks, points and guess distribution.";
 
 export const Route = createFileRoute("/statistics")({
   head: () => ({
     meta: [
-      { title: "Statistics — WORD RUSH" },
+      { title: "Statistics — Yaple" },
       { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Statistics — WORD RUSH" },
+      { property: "og:title", content: "Statistics — Yaple" },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

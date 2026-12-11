@@ -17,9 +17,24 @@ type ResultPanelProps = {
   onReset: () => void;
 };
 
-const WIN_TITLES = ["Unreal!", "Brilliant!", "Sharp!", "Nicely done!", "Got there!", "Phew — just in time!"];
+const WIN_TITLES = [
+  "Unreal!",
+  "Brilliant!",
+  "Sharp!",
+  "Nicely done!",
+  "Got there!",
+  "Phew — just in time!",
+];
 
-export function ResultPanel({ won, attempts, points, answer, puzzleNumber, marks, onReset }: ResultPanelProps) {
+export function ResultPanel({
+  won,
+  attempts,
+  points,
+  answer,
+  puzzleNumber,
+  marks,
+  onReset,
+}: ResultPanelProps) {
   const countdown = useCountdown();
 
   return (
@@ -37,12 +52,17 @@ export function ResultPanel({ won, attempts, points, answer, puzzleNumber, marks
           </h2>
           {!won && (
             <p className="mt-1 text-sm text-muted-foreground">
-              The word was <span className="font-display font-bold tracking-widest text-foreground">{answer}</span>
+              The word was{" "}
+              <span className="font-display font-bold tracking-widest text-foreground">
+                {answer}
+              </span>
             </p>
           )}
         </div>
         <div className="shrink-0 text-right">
-          <p className={`font-display text-4xl font-extrabold leading-none ${won ? "text-primary" : "text-muted-foreground"}`}>
+          <p
+            className={`font-display text-4xl font-extrabold leading-none ${won ? "text-primary" : "text-muted-foreground"}`}
+          >
             {won ? `+${points}` : points}
           </p>
           <p className="mt-1 text-xs uppercase tracking-[0.18em] text-muted-foreground">points</p>
@@ -60,7 +80,9 @@ export function ResultPanel({ won, attempts, points, answer, puzzleNumber, marks
         <ShareButton
           size="lg"
           className="px-3"
-          getText={() => buildShareText({ puzzleNumber, rows: marks, won, points, url: window.location.origin })}
+          getText={() =>
+            buildShareText({ puzzleNumber, rows: marks, won, points, url: window.location.origin })
+          }
         >
           Share result
         </ShareButton>

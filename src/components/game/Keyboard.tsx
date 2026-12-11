@@ -18,7 +18,13 @@ export function Keyboard({ statuses, disabled, onLetter, onEnter, onBackspace }:
       {ROWS.map((row, index) => (
         <div key={row} className={`flex gap-1.5 ${index === 1 ? "px-[5%]" : ""}`}>
           {index === 2 && (
-            <button type="button" className="key" data-wide="true" disabled={disabled} onClick={onEnter}>
+            <button
+              type="button"
+              className="key"
+              data-wide="true"
+              disabled={disabled}
+              onClick={onEnter}
+            >
               ENTER
             </button>
           )}

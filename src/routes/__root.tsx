@@ -83,12 +83,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#0b1230" },
-      { title: "WORD RUSH — Daily Word Puzzle" },
+      { title: "Yaple — Daily Word Puzzle" },
       {
         name: "description",
         content: "One five-letter word a day, six attempts. Solve it fast to score more points.",
       },
-      { property: "og:title", content: "WORD RUSH — Daily Word Puzzle" },
+      { property: "og:title", content: "Yaple — Daily Word Puzzle" },
       {
         property: "og:description",
         content: "One five-letter word a day, six attempts. Solve it fast to score more points.",

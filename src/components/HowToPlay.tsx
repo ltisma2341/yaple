@@ -9,7 +9,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { MAX_ATTEMPTS, SCORE_BY_ATTEMPT } from "@/lib/game/config";
+import {
+  MAX_ATTEMPTS,
+  SCORE_BY_ATTEMPT,
+  SPEED_BASE_SCORE,
+  SPEED_SECONDS_PER_POINT,
+  SPEED_WRONG_GUESS_PENALTY,
+} from "@/lib/game/config";
 
 const EXAMPLES = [
   { word: "RIVER", index: 0, state: "correct", text: "R is in the word and in the right spot." },
@@ -29,7 +35,7 @@ export function HowToPlay() {
         <DialogHeader>
           <DialogTitle className="text-xl">How to play</DialogTitle>
           <DialogDescription>
-            Guess the five-letter word in {MAX_ATTEMPTS} attempts. Everyone gets the same word each day.
+            Guess the five-letter word in {MAX_ATTEMPTS} attempts. In Daily Word everyone gets the same word each day.
           </DialogDescription>
         </DialogHeader>
 
@@ -54,7 +60,7 @@ export function HowToPlay() {
         </ul>
 
         <div>
-          <h3 className="text-sm font-semibold text-foreground">Scoring</h3>
+          <h3 className="text-sm font-semibold text-foreground">Daily Word scoring</h3>
           <p className="mt-1 text-sm text-muted-foreground">
             The faster you solve it, the more points you earn. A missed puzzle scores 0.
           </p>
@@ -66,6 +72,15 @@ export function HowToPlay() {
               </li>
             ))}
           </ol>
+        </div>
+
+        <div>
+          <h3 className="text-sm font-semibold text-foreground">Speed Rush scoring</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
+            A timed run on a fresh word. You start with {SPEED_BASE_SCORE} points, lose 1 for every{" "}
+            {SPEED_SECONDS_PER_POINT} seconds on the clock and {SPEED_WRONG_GUESS_PENALTY} for each wrong guess. A run
+            you don't solve scores 0.
+          </p>
         </div>
       </DialogContent>
     </Dialog>

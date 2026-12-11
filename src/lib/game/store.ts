@@ -5,7 +5,9 @@ import { z } from "zod";
  * All saved player data goes through this module. It keeps data on the device today;
  * replace read/write here to move it to accounts and a backend later.
  */
-const STORAGE_KEY = "wordrush:v1";
+const STORAGE_KEY = "yaple:v1";
+/** Key used before the game was renamed; read once so saved progress carries over. */
+const LEGACY_STORAGE_KEY = "wordrush:v1";
 
 const gameSchema = z.object({
   puzzleId: z.string(),
@@ -16,24 +18,47 @@ const gameSchema = z.object({
   completedAt: z.string().nullable(),
 });
 
+const speedRunSchema = z.object({
+  id: z.string(),
+  word: z.string(),
+  guesses: z.array(z.string()),
+  solved: z.boolean(),
+  elapsedMs: z.number(),
+  points: z.number(),
+  completedAt: z.string(),
+});
+
+const speedActiveSchema = z.object({
+  word: z.string(),
+  /** Epoch milliseconds when the player pressed Start. */
+  startedAt: z.number(),
+  guesses: z.array(z.string()),
+});
+
 const stateSchema = z.object({
   version: z.literal(1),
   playerName: z.string(),
   games: z.record(z.string(), gameSchema),
+  /** Finished Speed Rush runs, oldest first. */
+  speedRuns: z.array(speedRunSchema).default([]),
+  /** The Speed Rush run in progress, if any. */
+  speedActive: speedActiveSchema.nullable().default(null),
 });
 
 export type GameRecord = z.infer<typeof gameSchema>;
 export type GameStatus = GameRecord["status"];
+export type SpeedRun = z.infer<typeof speedRunSchema>;
+export type SpeedActive = z.infer<typeof speedActiveSchema>;
 export type AppState = z.infer<typeof stateSchema>;
 
-export const EMPTY_STATE: AppState = { version: 1, playerName: "", games: {} };
+export const EMPTY_STATE: AppState = { version: 1, playerName: "", games: {}, speedRuns: [], speedActive: null };
 
 let cache: AppState | null = null;
 const listeners = new Set<() => void>();
 
 function read(): AppState {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEY) ?? window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return EMPTY_STATE;
     const parsed = stateSchema.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : EMPTY_STATE;

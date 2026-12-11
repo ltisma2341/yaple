@@ -8,14 +8,14 @@ import { buildShareText, evaluateGuess } from "@/lib/game/engine";
 import { getDailyPuzzle } from "@/lib/game/puzzle";
 import { useAppState } from "@/lib/game/store";
 
-const DESCRIPTION = "Challenge friends to today's WORD RUSH puzzle and compare results without spoilers.";
+const DESCRIPTION = "Challenge friends to today's Yaple puzzle and compare results without spoilers.";
 
 export const Route = createFileRoute("/friends")({
   head: () => ({
     meta: [
-      { title: "Friends — WORD RUSH" },
+      { title: "Friends — Yaple" },
       { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Friends — WORD RUSH" },
+      { property: "og:title", content: "Friends — Yaple" },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -50,7 +50,7 @@ function Friends() {
           <ShareButton
             size="lg"
             getText={() =>
-              `Think you can beat me at WORD RUSH #${puzzle.number}? One word, six attempts.\n\n${window.location.origin}`
+              `Think you can beat me at Yaple #${puzzle.number}? One word, six attempts.\n\n${window.location.origin}`
             }
           >
             Send a challenge

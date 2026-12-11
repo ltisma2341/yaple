@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { buildShareText, evaluateGuess, keyStatuses, scoreForAttempt } from "@/lib/game/engine";
+import { betterThanPercent, getDailyResults, percentOf, summarizeResults } from "@/lib/game/community";
+import { buildShareText, evaluateGuess, keyStatuses, scoreForAttempt, scoreForSpeedRun } from "@/lib/game/engine";
+import { SPEED_WORDS, bestSpeedRun } from "@/lib/game/speed";
+import { EMPTY_STATE, type SpeedRun } from "@/lib/game/store";
 import { isValidWord } from "@/lib/game/dictionary";
 import { getDailyPuzzle } from "@/lib/game/puzzle";
 import { computeStats } from "@/lib/game/stats";
@@ -43,7 +46,7 @@ describe("sharing", () => {
   it("never reveals the answer or guessed letters", () => {
     const rows = ["CRANE", "BLAZE"].map((g) => evaluateGuess(g, "BLAZE"));
     const text = buildShareText({ puzzleNumber: 3, rows, won: true, points: 80, url: "https://example.com" });
-    expect(text).toContain("WORD RUSH #3 · 2/6 · 80 pts");
+    expect(text).toContain("Yaple #3 · 2/6 · 80 pts");
     expect(text).toContain("🟩🟩🟩🟩🟩");
     expect(text).not.toMatch(/BLAZE|CRANE/i);
   });
@@ -80,5 +83,72 @@ describe("statistics", () => {
 
   it("ends the current streak after a missed day", () => {
     expect(computeStats([game(1, "won", 3)], 3).currentStreak).toBe(0);
+  });
+});
+
+describe("speed rush scoring", () => {
+  it("starts at 100 and never awards more", () => {
+    expect(scoreForSpeedRun({ solved: true, elapsedMs: 0, wrongGuesses: 0 })).toBe(100);
+    expect(scoreForSpeedRun({ solved: true, elapsedMs: 1500, wrongGuesses: 0 })).toBe(100);
+  });
+
+  it("takes 1 point per 2 seconds and 10 per wrong guess", () => {
+    expect(scoreForSpeedRun({ solved: true, elapsedMs: 20_000, wrongGuesses: 0 })).toBe(90);
+    expect(scoreForSpeedRun({ solved: true, elapsedMs: 20_000, wrongGuesses: 2 })).toBe(70);
+    expect(scoreForSpeedRun({ solved: true, elapsedMs: 41_900, wrongGuesses: 3 })).toBe(50);
+  });
+
+  it("gives a slow solve a small score and a failed run zero", () => {
+    expect(scoreForSpeedRun({ solved: true, elapsedMs: 600_000, wrongGuesses: 5 })).toBe(5);
+    expect(scoreForSpeedRun({ solved: false, elapsedMs: 5_000, wrongGuesses: 6 })).toBe(0);
+  });
+
+  it("uses only words players can also type as guesses", async () => {
+    for (const word of SPEED_WORDS) expect(await isValidWord(word), word).toBe(true);
+    expect(new Set(SPEED_WORDS).size).toBe(SPEED_WORDS.length);
+  });
+
+  it("ranks the best run by points, then by time", () => {
+    const run = (id: string, points: number, elapsedMs: number): SpeedRun => ({
+      id,
+      word: "CRANE",
+      guesses: ["CRANE"],
+      solved: points > 0,
+      elapsedMs,
+      points,
+      completedAt: "2026-12-11T00:00:00.000Z",
+    });
+    expect(bestSpeedRun([run("a", 70, 9000), run("b", 80, 30_000), run("c", 80, 12_000)])?.id).toBe("c");
+    expect(bestSpeedRun([])).toBeNull();
+  });
+});
+
+describe("daily player statistics", () => {
+  const results = [1, 3, 3, 4, 4, 4, 6, null, null, 2].map((attempts) => ({ attempts }));
+
+  it("counts solves per attempt, failures and the average attempts of solvers", () => {
+    const summary = summarizeResults(results);
+    expect(summary.total).toBe(10);
+    expect(summary.distribution).toEqual([1, 1, 2, 3, 0, 1]);
+    expect(summary.failed).toBe(2);
+    expect(summary.averageAttempts).toBeCloseTo(27 / 8);
+    expect(percentOf(summary.distribution[3] ?? 0, summary.total)).toBe(30);
+    expect(percentOf(summary.failed, summary.total)).toBe(20);
+  });
+
+  it("ranks a player against those who needed more attempts or failed", () => {
+    const summary = summarizeResults(results);
+    expect(betterThanPercent(summary, 3)).toBe(60);
+    expect(betterThanPercent(summary, 1)).toBe(90);
+    expect(betterThanPercent(summary, null)).toBe(0);
+  });
+
+  it("leaves unfinished games out and invents nothing", () => {
+    const base = { puzzleId: "d1", puzzleNumber: 1, points: 0, completedAt: null };
+    const playing = { ...EMPTY_STATE, games: { d1: { ...base, guesses: ["CRANE"], status: "playing" as const } } };
+    const won = { ...EMPTY_STATE, games: { d1: { ...base, guesses: ["CRANE", "BLAZE"], status: "won" as const } } };
+    expect(getDailyResults(playing, "d1")).toEqual([]);
+    expect(getDailyResults(EMPTY_STATE, "d1")).toEqual([]);
+    expect(getDailyResults(won, "d1")).toEqual([{ attempts: 2 }]);
   });
 });

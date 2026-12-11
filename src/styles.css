@@ -82,7 +82,7 @@
   --shadow-glow: 0 18px 50px -20px color-mix(in oklab, var(--correct) 55%, transparent);
 }
 
-/* WORD RUSH is a dark-only identity: deep navy, white type, green and yellow tiles. */
+/* Yaple is a dark-only identity: deep navy, white type, green and yellow tiles. */
 :root {
   color-scheme: dark;
   --radius: 0.875rem;

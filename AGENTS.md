@@ -37,3 +37,6 @@ use the editor.
 - Leaderboard rows come only from `src/lib/game/leaderboard.ts` and are never invented. Why: a real global board replaces those functions; no fake players.
 - The word list is loaded with a dynamic import in `dictionary.ts`. Why: keeps it out of the first load and the server bundle.
 - The app is dark-only; tile, key and animation styles live in `src/styles.css` as tokens and classes. Why: flip keyframes need shared CSS variables.
+- Speed Rush words come only from `src/lib/game/speed.ts`, and each must be in the guess dictionary. Why: one place to swap for server-provided words; a test checks the list.
+- Other players' daily results come only from `getDailyResults()` in `src/lib/game/community.ts`, never invented. Why: a backend query replaces that one function.
+- The two game modes keep separate hooks (`use-daily-game`, `use-speed-game`) and separate saved data. Why: changing one mode must not affect the other.

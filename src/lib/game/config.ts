@@ -10,3 +10,16 @@ export const TEST_MODE = true;
 
 /** UTC date of puzzle #1. */
 export const FIRST_PUZZLE_DATE = "2026-12-11";
+
+/** Daily player statistics stay hidden until this many completed games exist for the puzzle. */
+export const MIN_RESULTS_FOR_STATS = 10;
+
+/** Speed Rush: start at the base score, lose points for time and wrong guesses. */
+export const SPEED_BASE_SCORE = 100;
+/** One point is lost for every this many full seconds on the clock. */
+export const SPEED_SECONDS_PER_POINT = 2;
+export const SPEED_WRONG_GUESS_PENALTY = 10;
+/** A solved run never scores less than this; a failed run scores 0. */
+export const SPEED_MIN_SOLVED_SCORE = 5;
+/** An unfinished run older than this is dropped instead of resumed. */
+export const SPEED_STALE_RUN_MS = 30 * 60 * 1000;

@@ -1,23 +1,30 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Globe, Trophy } from "lucide-react";
+import { Globe, Grid3x3, Trophy, Zap } from "lucide-react";
 
 import { Page, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getAllTimeEntries, getDailyEntries, type LeaderboardEntry } from "@/lib/game/leaderboard";
+import {
+  getAllTimeEntries,
+  getDailyEntries,
+  getSpeedEntries,
+  type LeaderboardEntry,
+} from "@/lib/game/leaderboard";
 import { getDailyPuzzle } from "@/lib/game/puzzle";
 import { setPlayerName, useAppState } from "@/lib/game/store";
 
-const DESCRIPTION = "See how your WORD RUSH score ranks today and all-time.";
+const DESCRIPTION = "See how your Yaple score ranks today, all-time and in Speed Rush.";
 
 export const Route = createFileRoute("/leaderboard")({
+  validateSearch: (search): { mode?: "speed" } =>
+    search["mode"] === "speed" ? { mode: "speed" } : {},
   head: () => ({
     meta: [
-      { title: "Global Leaderboard — WORD RUSH" },
+      { title: "Global Leaderboard — Yaple" },
       { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: "Global Leaderboard — WORD RUSH" },
+      { property: "og:title", content: "Global Leaderboard — Yaple" },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -31,11 +38,15 @@ function Leaderboard() {
   const puzzle = getDailyPuzzle();
   const today = getDailyEntries(state, puzzle.id);
   const allTime = getAllTimeEntries(state);
+  const speed = getSpeedEntries(state);
+  const { mode } = Route.useSearch();
+  const navigate = Route.useNavigate();
 
   return (
     <Page>
       <PageHeader eyebrow="Rankings" title="Global Leaderboard">
-        Every solved puzzle earns points — the fewer attempts, the higher you climb.
+        Two boards: Daily Word ranks points from the daily puzzle, Speed Rush ranks each player's
+        best timed run.
       </PageHeader>
 
       <div className="mb-6 flex gap-3 rounded-2xl border border-border bg-surface/70 p-4">
@@ -43,22 +54,69 @@ function Leaderboard() {
         <div className="min-w-0 text-sm">
           <p className="font-semibold text-foreground">Worldwide rankings aren't open yet</p>
           <p className="mt-1 text-muted-foreground">
-            Scores are kept on this device for now, so the board shows only you. Once player accounts launch, your
-            points will line up against everyone else's here.
+            Scores are kept on this device for now, so the board shows only you. Once player
+            accounts launch, your points will line up against everyone else's here.
           </p>
         </div>
       </div>
 
-      <Tabs defaultValue="today">
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="today">Today · #{puzzle.number}</TabsTrigger>
-          <TabsTrigger value="all-time">All-time</TabsTrigger>
+      <Tabs
+        value={mode === "speed" ? "speed" : "daily"}
+        onValueChange={(value) =>
+          void navigate({
+            to: ".",
+            search: value === "speed" ? { mode: "speed" } : {},
+            replace: true,
+          })
+        }
+      >
+        <TabsList className="mb-4 grid h-11 w-full grid-cols-2">
+          <TabsTrigger
+            value="daily"
+            className="h-full gap-2 font-display text-xs font-bold uppercase tracking-[0.14em] [&_svg]:size-4"
+          >
+            <Grid3x3 />
+            Daily Word
+          </TabsTrigger>
+          <TabsTrigger
+            value="speed"
+            className="h-full gap-2 font-display text-xs font-bold uppercase tracking-[0.14em] [&_svg]:size-4"
+          >
+            <Zap />
+            Speed Rush
+          </TabsTrigger>
         </TabsList>
-        <TabsContent value="today" className="mt-4">
-          <EntryList entries={today} empty="Finish today's puzzle to put a score on the board." />
+
+        <TabsContent value="daily">
+          <Tabs defaultValue="today">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="today">Today · #{puzzle.number}</TabsTrigger>
+              <TabsTrigger value="all-time">All-time</TabsTrigger>
+            </TabsList>
+            <TabsContent value="today" className="mt-4">
+              <EntryList
+                entries={today}
+                empty="Finish today's puzzle to put a score on the board."
+              />
+            </TabsContent>
+            <TabsContent value="all-time" className="mt-4">
+              <EntryList
+                entries={allTime}
+                empty="Your running total appears here after your first puzzle."
+              />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
-        <TabsContent value="all-time" className="mt-4">
-          <EntryList entries={allTime} empty="Your running total appears here after your first puzzle." />
+
+        <TabsContent value="speed">
+          <p className="mb-4 text-sm text-muted-foreground">
+            Ranked by each player's best run: most points first, faster time breaks a tie.
+          </p>
+          <EntryList
+            entries={speed}
+            empty="Finish a Speed Rush run to put a score on this board."
+            speed
+          />
         </TabsContent>
       </Tabs>
 
@@ -66,7 +124,9 @@ function Leaderboard() {
         <Label htmlFor="player-name" className="text-sm font-semibold text-foreground">
           Your display name
         </Label>
-        <p className="mt-1 text-sm text-muted-foreground">Shown next to your score. Saved on this device.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Shown next to your score. Saved on this device.
+        </p>
         <Input
           id="player-name"
           className="mt-3 h-11"
@@ -81,14 +141,26 @@ function Leaderboard() {
   );
 }
 
-function EntryList({ entries, empty }: { entries: LeaderboardEntry[]; empty: string }) {
+function EntryList({
+  entries,
+  empty,
+  speed = false,
+}: {
+  entries: LeaderboardEntry[];
+  empty: string;
+  speed?: boolean;
+}) {
   if (entries.length === 0) {
     return (
       <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-10 text-center">
         <Trophy className="size-8 text-muted-foreground" />
         <p className="mt-3 max-w-xs text-sm text-muted-foreground">{empty}</p>
         <Button asChild className="mt-5" size="lg">
-          <Link to="/">Play today's puzzle</Link>
+          {speed ? (
+            <Link to="/speed">Play Speed Rush</Link>
+          ) : (
+            <Link to="/">Play today's puzzle</Link>
+          )}
         </Button>
       </div>
     );
