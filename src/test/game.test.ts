@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { betterThanPercent, getDailyResults, percentOf, summarizeResults } from "@/lib/game/community";
 import { buildShareText, evaluateGuess, keyStatuses, scoreForAttempt, scoreForSpeedRun } from "@/lib/game/engine";
-import { SPEED_WORDS, bestSpeedRun } from "@/lib/game/speed";
+import { SPEED_WORDS, bestSpeedRun, freeRunsLeft, getDailySpeedWord } from "@/lib/game/speed";
+import { computeSpeedStats } from "@/lib/game/stats";
 import { EMPTY_STATE, type SpeedRun } from "@/lib/game/store";
 import { isValidWord } from "@/lib/game/dictionary";
 import { getDailyPuzzle } from "@/lib/game/puzzle";
@@ -150,5 +151,74 @@ describe("daily player statistics", () => {
     expect(getDailyResults(playing, "d1")).toEqual([]);
     expect(getDailyResults(EMPTY_STATE, "d1")).toEqual([]);
     expect(getDailyResults(won, "d1")).toEqual([{ attempts: 2 }]);
+  });
+});
+
+describe("free regular speed runs", () => {
+  const day = Date.UTC(2026, 11, 11);
+  const runAt = (startedAt: number): SpeedRun => ({
+    id: `${startedAt}`,
+    word: "CRANE",
+    guesses: ["CRANE"],
+    solved: true,
+    elapsedMs: 4000,
+    points: 98,
+    completedAt: new Date(startedAt + 4000).toISOString(),
+  });
+  const noon = day + 12 * 3_600_000;
+
+  it("gives a free player 3 runs a day", () => {
+    expect(freeRunsLeft(EMPTY_STATE, noon)).toBe(3);
+    expect(freeRunsLeft({ ...EMPTY_STATE, speedRuns: [runAt(day + 1000)] }, noon)).toBe(2);
+    const three = { ...EMPTY_STATE, speedRuns: [runAt(day + 1000), runAt(day + 2000), runAt(day + 3000)] };
+    expect(freeRunsLeft(three, noon)).toBe(0);
+  });
+
+  it("counts a run still in progress and never goes below zero", () => {
+    const open = { word: "CRANE", startedAt: day + 9000, guesses: [] };
+    const state = { ...EMPTY_STATE, speedRuns: [runAt(day + 1000), runAt(day + 2000)], speedActive: open };
+    expect(freeRunsLeft(state, noon)).toBe(0);
+    expect(freeRunsLeft({ ...state, speedRuns: [...state.speedRuns, runAt(day + 3000)] }, noon)).toBe(0);
+  });
+
+  it("starts fresh the next day", () => {
+    const three = { ...EMPTY_STATE, speedRuns: [runAt(day + 1000), runAt(day + 2000), runAt(day + 3000)] };
+    expect(freeRunsLeft(three, noon + 86_400_000)).toBe(3);
+  });
+});
+
+describe("daily speed rush", () => {
+  it("uses one word per day that changes the next day and differs from the daily word", () => {
+    expect(getDailySpeedWord(5)).toBe(getDailySpeedWord(5));
+    expect(getDailySpeedWord(5)).not.toBe(getDailySpeedWord(6));
+    const year = new Set(Array.from({ length: SPEED_WORDS.length }, (_, i) => getDailySpeedWord(i + 1)));
+    expect(year.size).toBe(SPEED_WORDS.length);
+    expect(year.has(getDailyPuzzle().answer)).toBe(false);
+  });
+
+  it("totals daily runs separately from regular runs", () => {
+    const run = (points: number, elapsedMs: number, n: number) => ({
+      id: `${n}`,
+      word: "CRANE",
+      guesses: ["CRANE"],
+      solved: points > 0,
+      elapsedMs,
+      points,
+      completedAt: "2026-12-11T00:00:00.000Z",
+      puzzleId: `d${n}`,
+      puzzleNumber: n,
+    });
+    const stats = computeSpeedStats({
+      dailySpeedRuns: { d1: run(80, 20_000, 1), d2: run(0, 50_000, 2), d3: run(90, 12_000, 3) },
+      speedRuns: [run(60, 30_000, 9)],
+    });
+    expect(stats).toEqual({
+      dailyPlayed: 3,
+      dailySolved: 2,
+      dailyPoints: 170,
+      bestDailyTimeMs: 12_000,
+      freeRuns: 1,
+      bestFreePoints: 60,
+    });
   });
 });

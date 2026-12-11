@@ -2,6 +2,7 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { ChartColumn, Grid3x3, Trophy, Users } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { isSpeedPath } from "@/components/game/ModeSwitch";
 import { HowToPlay } from "@/components/HowToPlay";
 import { Logo } from "@/components/Logo";
 
@@ -14,7 +15,7 @@ const NAV = [
 
 export function AppShell({ children }: { children: ReactNode }) {
   // Speed Rush is the second game mode, so it keeps the play tab lit.
-  const onSpeed = useLocation({ select: (location) => location.pathname.startsWith("/speed") });
+  const onSpeed = useLocation({ select: (location) => isSpeedPath(location.pathname) });
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="sticky top-0 z-40 h-(--header-h) border-b border-border bg-background/80 backdrop-blur-md">

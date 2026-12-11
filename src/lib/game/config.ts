@@ -23,3 +23,6 @@ export const SPEED_WRONG_GUESS_PENALTY = 10;
 export const SPEED_MIN_SOLVED_SCORE = 5;
 /** An unfinished run older than this is dropped instead of resumed. */
 export const SPEED_STALE_RUN_MS = 30 * 60 * 1000;
+
+/** Regular Speed Rush runs a free player may start per UTC day; paying players are not limited. */
+export const FREE_SPEED_RUNS_PER_DAY = 3;

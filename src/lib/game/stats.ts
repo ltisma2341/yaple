@@ -1,5 +1,6 @@
 import { MAX_ATTEMPTS } from "./config";
-import type { GameRecord } from "./store";
+import { bestSpeedRun } from "./speed";
+import type { AppState, GameRecord } from "./store";
 
 export type Stats = {
   played: number;
@@ -56,5 +57,28 @@ export function computeStats(games: readonly GameRecord[], todayNumber: number):
     distribution,
     losses: played - wins,
     recent: [...completed].reverse().slice(0, 10),
+  };
+}
+
+export type SpeedStats = {
+  dailyPlayed: number;
+  dailySolved: number;
+  dailyPoints: number;
+  /** Fastest solved Daily Speed Rush, in milliseconds; null before the first solve. */
+  bestDailyTimeMs: number | null;
+  freeRuns: number;
+  bestFreePoints: number;
+};
+
+export function computeSpeedStats(state: Pick<AppState, "dailySpeedRuns" | "speedRuns">): SpeedStats {
+  const daily = Object.values(state.dailySpeedRuns);
+  const solved = daily.filter((run) => run.solved);
+  return {
+    dailyPlayed: daily.length,
+    dailySolved: solved.length,
+    dailyPoints: daily.reduce((sum, run) => sum + run.points, 0),
+    bestDailyTimeMs: solved.length === 0 ? null : Math.min(...solved.map((run) => run.elapsedMs)),
+    freeRuns: state.speedRuns.length,
+    bestFreePoints: bestSpeedRun(state.speedRuns)?.points ?? 0,
   };
 }

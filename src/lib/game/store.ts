@@ -35,6 +35,9 @@ const speedActiveSchema = z.object({
   guesses: z.array(z.string()),
 });
 
+const dailySpeedRunSchema = speedRunSchema.extend({ puzzleId: z.string(), puzzleNumber: z.number() });
+const dailySpeedActiveSchema = speedActiveSchema.extend({ puzzleId: z.string(), puzzleNumber: z.number() });
+
 const stateSchema = z.object({
   version: z.literal(1),
   playerName: z.string(),
@@ -43,15 +46,29 @@ const stateSchema = z.object({
   speedRuns: z.array(speedRunSchema).default([]),
   /** The Speed Rush run in progress, if any. */
   speedActive: speedActiveSchema.nullable().default(null),
+  /** Finished Daily Speed Rush runs by puzzle id: one per day. */
+  dailySpeedRuns: z.record(z.string(), dailySpeedRunSchema).default({}),
+  /** The Daily Speed Rush run in progress, if any. */
+  dailySpeedActive: dailySpeedActiveSchema.nullable().default(null),
+  /** Test mode only: free runs started before this moment no longer count against today's limit. */
+  freeRunsResetAt: z.number().default(0),
 });
 
 export type GameRecord = z.infer<typeof gameSchema>;
 export type GameStatus = GameRecord["status"];
 export type SpeedRun = z.infer<typeof speedRunSchema>;
 export type SpeedActive = z.infer<typeof speedActiveSchema>;
+export type DailySpeedRun = z.infer<typeof dailySpeedRunSchema>;
+export type DailySpeedActive = z.infer<typeof dailySpeedActiveSchema>;
 export type AppState = z.infer<typeof stateSchema>;
 
-export const EMPTY_STATE: AppState = { version: 1, playerName: "", games: {}, speedRuns: [], speedActive: null };
+export const EMPTY_STATE: AppState = { version: 1, playerName: "", games: {},
+  speedRuns: [],
+  speedActive: null,
+  dailySpeedRuns: {},
+  dailySpeedActive: null,
+  freeRunsResetAt: 0,
+};
 
 let cache: AppState | null = null;
 const listeners = new Set<() => void>();

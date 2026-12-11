@@ -60,3 +60,35 @@ export function getSpeedEntries(state: AppState): LeaderboardEntry[] {
     },
   ];
 }
+
+/** Daily Speed Rush board for one day: everyone plays the same word once. */
+export function getDailySpeedEntries(state: AppState, puzzleId: string): LeaderboardEntry[] {
+  const run = state.dailySpeedRuns[puzzleId];
+  if (!run) return [];
+  return [
+    {
+      playerId: "local",
+      name: state.playerName.trim() || "You",
+      points: run.points,
+      detail: run.solved
+        ? `${formatElapsed(run.elapsedMs)} · ${run.guesses.length}/${MAX_ATTEMPTS} attempts`
+        : "Not solved",
+      isYou: true,
+    },
+  ];
+}
+
+/** Daily Speed Rush points added up over every day played. */
+export function getDailySpeedAllTimeEntries(state: AppState): LeaderboardEntry[] {
+  const runs = Object.values(state.dailySpeedRuns);
+  if (runs.length === 0) return [];
+  return [
+    {
+      playerId: "local",
+      name: state.playerName.trim() || "You",
+      points: runs.reduce((sum, run) => sum + run.points, 0),
+      detail: `${runs.length} daily ${runs.length === 1 ? "run" : "runs"} played`,
+      isYou: true,
+    },
+  ];
+}

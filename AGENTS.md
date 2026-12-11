@@ -39,4 +39,5 @@ use the editor.
 - The app is dark-only; tile, key and animation styles live in `src/styles.css` as tokens and classes. Why: flip keyframes need shared CSS variables.
 - Speed Rush words come only from `src/lib/game/speed.ts`, and each must be in the guess dictionary. Why: one place to swap for server-provided words; a test checks the list.
 - Other players' daily results come only from `getDailyResults()` in `src/lib/game/community.ts`, never invented. Why: a backend query replaces that one function.
-- The two game modes keep separate hooks (`use-daily-game`, `use-speed-game`) and separate saved data. Why: changing one mode must not affect the other.
+- Daily Word and Speed Rush keep separate hooks (`use-daily-game`, `use-speed-game`) and separate saved data; daily and regular Speed Rush share `use-speed-game(kind)` and `SpeedGameScreen`. Why: changing one mode must not affect the other, and the two speed variants differ only in where the word and the run are stored.
+- What a player's plan allows is decided only in `src/lib/game/plan.ts`; run limits are counted in `speed.ts`. Why: adding payments changes one function.

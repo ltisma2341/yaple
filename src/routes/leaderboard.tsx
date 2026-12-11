@@ -9,6 +9,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   getAllTimeEntries,
   getDailyEntries,
+  getDailySpeedAllTimeEntries,
+  getDailySpeedEntries,
   getSpeedEntries,
   type LeaderboardEntry,
 } from "@/lib/game/leaderboard";
@@ -39,6 +41,8 @@ function Leaderboard() {
   const today = getDailyEntries(state, puzzle.id);
   const allTime = getAllTimeEntries(state);
   const speed = getSpeedEntries(state);
+  const dailySpeed = getDailySpeedEntries(state, puzzle.id);
+  const dailySpeedAllTime = getDailySpeedAllTimeEntries(state);
   const { mode } = Route.useSearch();
   const navigate = Route.useNavigate();
 
@@ -109,14 +113,45 @@ function Leaderboard() {
         </TabsContent>
 
         <TabsContent value="speed">
-          <p className="mb-4 text-sm text-muted-foreground">
-            Ranked by each player's best run: most points first, faster time breaks a tie.
-          </p>
-          <EntryList
-            entries={speed}
-            empty="Finish a Speed Rush run to put a score on this board."
-            speed
-          />
+          <Tabs defaultValue="today">
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="today">Daily · #{puzzle.number}</TabsTrigger>
+              <TabsTrigger value="all-time">Daily all-time</TabsTrigger>
+              <TabsTrigger value="regular">Regular</TabsTrigger>
+            </TabsList>
+            <TabsContent value="today" className="mt-4">
+              <p className="mb-4 text-sm text-muted-foreground">
+                Everyone races the same word once today: most points first, faster time breaks a
+                tie.
+              </p>
+              <EntryList
+                entries={dailySpeed}
+                empty="Finish today's Daily Speed Rush to put a score on this board."
+                play="daily-speed"
+              />
+            </TabsContent>
+            <TabsContent value="all-time" className="mt-4">
+              <p className="mb-4 text-sm text-muted-foreground">
+                Daily Speed Rush points added up over every day played.
+              </p>
+              <EntryList
+                entries={dailySpeedAllTime}
+                empty="Your Daily Speed Rush total appears here after your first daily run."
+                play="daily-speed"
+              />
+            </TabsContent>
+            <TabsContent value="regular" className="mt-4">
+              <p className="mb-4 text-sm text-muted-foreground">
+                Ranked by each player's best regular run: most points first, faster time breaks a
+                tie.
+              </p>
+              <EntryList
+                entries={speed}
+                empty="Finish a regular Speed Rush run to put a score on this board."
+                play="speed"
+              />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
       </Tabs>
 
@@ -141,14 +176,20 @@ function Leaderboard() {
   );
 }
 
+const PLAY = {
+  daily: { to: "/", label: "Play today's puzzle" },
+  "daily-speed": { to: "/daily-speed", label: "Play Daily Speed Rush" },
+  speed: { to: "/speed", label: "Play Speed Rush" },
+} as const;
+
 function EntryList({
   entries,
   empty,
-  speed = false,
+  play = "daily",
 }: {
   entries: LeaderboardEntry[];
   empty: string;
-  speed?: boolean;
+  play?: keyof typeof PLAY;
 }) {
   if (entries.length === 0) {
     return (
@@ -156,11 +197,7 @@ function EntryList({
         <Trophy className="size-8 text-muted-foreground" />
         <p className="mt-3 max-w-xs text-sm text-muted-foreground">{empty}</p>
         <Button asChild className="mt-5" size="lg">
-          {speed ? (
-            <Link to="/speed">Play Speed Rush</Link>
-          ) : (
-            <Link to="/">Play today's puzzle</Link>
-          )}
+          <Link to={PLAY[play].to}>{PLAY[play].label}</Link>
         </Button>
       </div>
     );

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DailySpeedRouteImport } from './routes/daily-speed'
 import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as SpeedRouteImport } from './routes/speed'
@@ -18,6 +19,11 @@ import { Route as StatisticsRouteImport } from './routes/statistics'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DailySpeedRoute = DailySpeedRouteImport.update({
+  id: '/daily-speed',
+  path: '/daily-speed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FriendsRoute = FriendsRouteImport.update({
@@ -43,6 +49,7 @@ const StatisticsRoute = StatisticsRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
   '/leaderboard': typeof LeaderboardRoute
   '/speed': typeof SpeedRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
   '/leaderboard': typeof LeaderboardRoute
   '/speed': typeof SpeedRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
   '/leaderboard': typeof LeaderboardRoute
   '/speed': typeof SpeedRoute
@@ -65,14 +74,34 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/friends' | '/leaderboard' | '/speed' | '/statistics'
+  fullPaths:
+    | '/'
+    | '/daily-speed'
+    | '/friends'
+    | '/leaderboard'
+    | '/speed'
+    | '/statistics'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/friends' | '/leaderboard' | '/speed' | '/statistics'
-  id: '__root__' | '/' | '/friends' | '/leaderboard' | '/speed' | '/statistics'
+  to:
+    | '/'
+    | '/daily-speed'
+    | '/friends'
+    | '/leaderboard'
+    | '/speed'
+    | '/statistics'
+  id:
+    | '__root__'
+    | '/'
+    | '/daily-speed'
+    | '/friends'
+    | '/leaderboard'
+    | '/speed'
+    | '/statistics'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DailySpeedRoute: typeof DailySpeedRoute
   FriendsRoute: typeof FriendsRoute
   LeaderboardRoute: typeof LeaderboardRoute
   SpeedRoute: typeof SpeedRoute
@@ -86,6 +115,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daily-speed': {
+      id: '/daily-speed'
+      path: '/daily-speed'
+      fullPath: '/daily-speed'
+      preLoaderRoute: typeof DailySpeedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/friends': {
@@ -121,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DailySpeedRoute: DailySpeedRoute,
   FriendsRoute: FriendsRoute,
   LeaderboardRoute: LeaderboardRoute,
   SpeedRoute: SpeedRoute,
