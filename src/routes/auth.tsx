@@ -2,7 +2,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { AppearanceSettings } from "@/components/AppearanceSettings";
 import { Page, PageHeader } from "@/components/AppShell";
+import { PremiumBadge } from "@/components/PremiumBadge";
+import { useAccount } from "@/hooks/use-account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +16,7 @@ import { signOut, useAuth } from "@/lib/auth";
 const TITLE = "Sign in — Yaple";
 const DESCRIPTION =
   "Sign in or create a free Yaple account to play Speed Rush and keep your results on every device.";
-const RETURN_TO = ["/", "/speed", "/daily-speed", "/premium"] as const;
+const RETURN_TO = ["/", "/speed", "/daily-speed", "/premium", "/history"] as const;
 type ReturnTo = (typeof RETURN_TO)[number];
 
 export const Route = createFileRoute("/auth")({
@@ -36,6 +39,7 @@ export const Route = createFileRoute("/auth")({
 
 function Auth() {
   const auth = useAuth();
+  const account = useAccount();
   const { redirect } = Route.useSearch();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -88,9 +92,15 @@ function Auth() {
         <PageHeader eyebrow="Account" title="You're signed in">
           {auth.user?.email}
         </PageHeader>
-        <div className="flex flex-wrap gap-2">
+        <p className="-mt-3 mb-5 flex items-center gap-2 text-sm text-muted-foreground">
+          Plan: {account.loading ? "…" : account.premium ? <PremiumBadge /> : "Free"}
+        </p>
+        <div className="mb-6 flex flex-wrap gap-2">
           <Button asChild size="lg">
             <Link to="/daily-speed">Play Speed Rush</Link>
+          </Button>
+          <Button asChild size="lg" variant="secondary">
+            <Link to="/history">History & insights</Link>
           </Button>
           <Button
             size="lg"
@@ -103,6 +113,7 @@ function Auth() {
             Sign out
           </Button>
         </div>
+        <AppearanceSettings />
       </Page>
     );
   }

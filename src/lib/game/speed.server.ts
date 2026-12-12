@@ -5,6 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { MAX_ATTEMPTS, SPEED_STALE_RUN_MS, WORD_LENGTH } from "./config";
 import { isValidWord } from "./dictionary";
 import { evaluateGuess, freeRunsLeft, scoreForSpeedRun, type LetterMark } from "./engine";
+import { isPremium } from "./plan.server";
 import { getDailyPuzzle } from "./puzzle";
 import { getDailySpeedWord, pickSpeedWord } from "./speed-words.server";
 
@@ -92,12 +93,6 @@ function finished(row: Row): FinishedRun {
     puzzleId: row.puzzle_id,
     puzzleNumber: row.puzzle_number,
   };
-}
-
-/** PAYMENTS: a player is Premium only when a row in user_plans says so; a payment webhook will write it. */
-async function isPremium(db: Admin, userId: string): Promise<boolean> {
-  const { data } = await db.from("user_plans").select("plan").eq("user_id", userId).maybeSingle();
-  return data?.plan === "premium";
 }
 
 /** A regular run left open too long ends as a missed run, so it cannot be kept as a free pause. */

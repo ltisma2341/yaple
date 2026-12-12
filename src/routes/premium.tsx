@@ -1,8 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, Minus, ShieldCheck } from "lucide-react";
 
 import { Page, PageHeader } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
+import { useAccount } from "@/hooks/use-account";
 import { FREE_SPEED_RUNS_PER_DAY } from "@/lib/game/config";
 
 const TITLE = "Free vs Premium — Yaple";
@@ -73,6 +74,7 @@ function Cell({ value }: { value: string | boolean }) {
 }
 
 function Premium() {
+  const account = useAccount();
   return (
     <Page>
       <PageHeader eyebrow="Plans" title="Free vs Premium">
@@ -125,16 +127,30 @@ function Premium() {
         </table>
       </div>
 
-      <div className="mt-6 rounded-2xl border border-dashed border-present/40 p-5 text-center">
-        <p className="font-semibold text-foreground">Premium isn't on sale yet</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-          Payments aren't connected, so nobody can subscribe or be charged. The Premium features
-          above are still being built.
-        </p>
-        <Button size="lg" className="mt-4" disabled>
-          Upgrade — not available yet
-        </Button>
-      </div>
+      {account.premium ? (
+        <div className="mt-6 rounded-2xl border border-present/40 p-5 text-center">
+          <p className="font-semibold text-foreground">Premium is active on your account</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            <Button asChild size="lg">
+              <Link to="/history">History & insights</Link>
+            </Button>
+            <Button asChild size="lg" variant="secondary">
+              <Link to="/auth">Themes and tile styles</Link>
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="mt-6 rounded-2xl border border-dashed border-present/40 p-5 text-center">
+          <p className="font-semibold text-foreground">Premium isn't on sale yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
+            Payments aren't connected, so nobody can subscribe or be charged yet. Your games are
+            saved to your account in the meantime.
+          </p>
+          <Button size="lg" className="mt-4" disabled>
+            Upgrade — not available yet
+          </Button>
+        </div>
+      )}
     </Page>
   );
 }

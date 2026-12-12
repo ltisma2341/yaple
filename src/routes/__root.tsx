@@ -13,6 +13,7 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AccountSync } from "../components/AccountSync";
+import { AppearanceSync } from "../components/AppearanceSync";
 import { AppShell } from "../components/AppShell";
 import { startAuth } from "../lib/auth";
 
@@ -150,6 +151,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <AccountSync />
+      <AppearanceSync />
       <AppShell>
         <Outlet />
       </AppShell>

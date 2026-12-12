@@ -1,3 +1,5 @@
+import { appearanceFor } from "@/lib/game/appearance";
+import { personalRecords, summarizePeriod, type HistoryGame } from "@/lib/game/insights";
 import { describe, expect, it } from "vitest";
 
 import { betterThanPercent, getDailyResults, percentOf, summarizeResults } from "@/lib/game/community";
@@ -225,5 +227,64 @@ describe("daily speed rush", () => {
       freeRuns: 1,
       bestFreePoints: 60,
     });
+  });
+});
+
+describe("premium insights", () => {
+  const game = (over: Partial<HistoryGame>): HistoryGame => ({
+    id: Math.random().toString(36),
+    mode: "daily",
+    word: "BLAZE",
+    date: "2026-12-11",
+    solved: true,
+    guesses: ["BLAZE"],
+    elapsedMs: null,
+    points: 100,
+    ...over,
+  });
+  const games = [
+    game({ date: "2026-12-11", guesses: ["CRANE", "BLAZE"], points: 80 }),
+    game({ date: "2026-12-12", guesses: ["CRANE", "SLATE", "MOUTH", "BLAZE"], points: 50 }),
+    game({ date: "2026-12-12", mode: "dailySpeed", guesses: ["APPLE"], elapsedMs: 20_000, points: 90 }),
+    game({ date: "2026-12-12", mode: "speed", guesses: ["A", "B", "C"], elapsedMs: 40_000, points: 60 }),
+    game({ date: "2026-12-12", mode: "speed", solved: false, guesses: ["A", "B", "C", "D", "E", "F"], elapsedMs: 90_000, points: 0 }),
+  ];
+
+  it("works out win rate, average attempts, average time and daily completion for a period", () => {
+    const week = summarizePeriod(games, 7, "2026-12-12");
+    expect(week.days).toHaveLength(7);
+    expect(week.played).toBe(5);
+    expect(week.winRate).toBe(80);
+    expect(week.averageAttempts).toBe(2.5);
+    expect(week.averageTimeMs).toBe(30_000);
+    expect(week.points).toBe(280);
+    // The first puzzle was on 11 Dec, so only two days of the week had a Daily Word.
+    expect([week.dailyCompleted, week.dailyDays, week.completionRate]).toEqual([2, 2, 100]);
+    expect(week.days.at(-1)).toMatchObject({ date: "2026-12-12", played: 4, solved: 3, points: 200 });
+  });
+
+  it("leaves out games before the period", () => {
+    expect(summarizePeriod(games, 1, "2026-12-13").played).toBe(0);
+    expect(summarizePeriod([], 30, "2026-12-12").winRate).toBeNull();
+  });
+
+  it("finds the fastest solve, best score, longest daily streak and best week", () => {
+    const records = personalRecords([
+      ...games,
+      game({ date: "2026-12-14", points: 100 }),
+      game({ date: "2026-12-15", solved: false, guesses: ["A", "B", "C", "D", "E", "F"], points: 0 }),
+    ]);
+    expect(records.fastest?.elapsedMs).toBe(20_000);
+    expect(records.bestScore).toMatchObject({ points: 100, date: "2026-12-14" });
+    expect(records.longestDailyStreak).toBe(2);
+    // 11–12 Dec fall in the week starting Monday 7 Dec.
+    expect(records.bestWeek).toEqual({ start: "2026-12-07", points: 280, played: 5 });
+  });
+
+  it("gives players without Premium the standard look, whatever is saved", () => {
+    const saved = { theme: "violet", tileStyle: "round" };
+    expect(appearanceFor(false, saved)).toEqual({ theme: "navy", tileStyle: "classic" });
+    expect(appearanceFor(true, saved)).toEqual({ theme: "violet", tileStyle: "round" });
+    expect(appearanceFor(true, { theme: "hacked", tileStyle: null })).toEqual({ theme: "navy", tileStyle: "classic" });
   });
 });

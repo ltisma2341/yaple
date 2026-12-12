@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+import { loadAccount, loadHistory, saveAppearance } from "./game/account.server";
 import { syncDailyResults } from "./game/daily-results.server";
 import { loadSpeedState, startSpeedRun, submitSpeedGuess } from "./game/speed.server";
 
@@ -43,3 +44,21 @@ export const syncDailyResultsFn = createServerFn({ method: "POST" })
       .parse(data),
   )
   .handler(async ({ data, context }) => syncDailyResults(context.userId, data.games));
+
+/** Whether the signed-in player has Premium, and the look they see. */
+export const getAccountFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => loadAccount(context.userId));
+
+/** Saves the player's theme and tile style. Refused on the server for players without Premium. */
+export const saveAppearanceFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) =>
+    z.object({ theme: z.string().max(20), tileStyle: z.string().max(20) }).parse(data),
+  )
+  .handler(async ({ data, context }) => saveAppearance(context.userId, data));
+
+/** The player's complete game history. Players without Premium get an empty list. */
+export const getHistoryFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => loadHistory(context.userId));

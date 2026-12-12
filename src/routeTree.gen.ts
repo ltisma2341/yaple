@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DailySpeedRouteImport } from './routes/daily-speed'
 import { Route as FriendsRouteImport } from './routes/friends'
+import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as PremiumRouteImport } from './routes/premium'
 import { Route as SpeedRouteImport } from './routes/speed'
@@ -36,6 +37,11 @@ const DailySpeedRoute = DailySpeedRouteImport.update({
 const FriendsRoute = FriendsRouteImport.update({
   id: '/friends',
   path: '/friends',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HistoryRoute = HistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LeaderboardRoute = LeaderboardRouteImport.update({
@@ -64,6 +70,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
+  '/history': typeof HistoryRoute
   '/leaderboard': typeof LeaderboardRoute
   '/premium': typeof PremiumRoute
   '/speed': typeof SpeedRoute
@@ -74,6 +81,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
+  '/history': typeof HistoryRoute
   '/leaderboard': typeof LeaderboardRoute
   '/premium': typeof PremiumRoute
   '/speed': typeof SpeedRoute
@@ -85,6 +93,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/daily-speed': typeof DailySpeedRoute
   '/friends': typeof FriendsRoute
+  '/history': typeof HistoryRoute
   '/leaderboard': typeof LeaderboardRoute
   '/premium': typeof PremiumRoute
   '/speed': typeof SpeedRoute
@@ -97,6 +106,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/daily-speed'
     | '/friends'
+    | '/history'
     | '/leaderboard'
     | '/premium'
     | '/speed'
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/daily-speed'
     | '/friends'
+    | '/history'
     | '/leaderboard'
     | '/premium'
     | '/speed'
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/daily-speed'
     | '/friends'
+    | '/history'
     | '/leaderboard'
     | '/premium'
     | '/speed'
@@ -128,6 +140,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   DailySpeedRoute: typeof DailySpeedRoute
   FriendsRoute: typeof FriendsRoute
+  HistoryRoute: typeof HistoryRoute
   LeaderboardRoute: typeof LeaderboardRoute
   PremiumRoute: typeof PremiumRoute
   SpeedRoute: typeof SpeedRoute
@@ -162,6 +175,13 @@ declare module '@tanstack/react-router' {
       path: '/friends'
       fullPath: '/friends'
       preLoaderRoute: typeof FriendsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/history': {
+      id: '/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof HistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/leaderboard': {
@@ -200,6 +220,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   DailySpeedRoute: DailySpeedRoute,
   FriendsRoute: FriendsRoute,
+  HistoryRoute: HistoryRoute,
   LeaderboardRoute: LeaderboardRoute,
   PremiumRoute: PremiumRoute,
   SpeedRoute: SpeedRoute,

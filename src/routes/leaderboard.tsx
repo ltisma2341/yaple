@@ -2,6 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { Globe, Grid3x3, Trophy, Zap } from "lucide-react";
 
 import { Page, PageHeader } from "@/components/AppShell";
+import { PremiumBadge } from "@/components/PremiumBadge";
+import { useAccount } from "@/hooks/use-account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -191,6 +193,7 @@ function EntryList({
   empty: string;
   play?: keyof typeof PLAY;
 }) {
+  const { premium } = useAccount();
   if (entries.length === 0) {
     return (
       <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-10 text-center">
@@ -221,6 +224,7 @@ function EntryList({
                   This device
                 </span>
               )}
+              {entry.isYou && premium && <PremiumBadge />}
             </p>
             <p className="truncate text-sm text-muted-foreground">{entry.detail}</p>
           </div>

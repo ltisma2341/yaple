@@ -110,6 +110,28 @@ export type Database = {
         }
         Relationships: []
       }
+      user_settings: {
+        Row: {
+          theme: string
+          tile_style: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          theme?: string
+          tile_style?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          theme?: string
+          tile_style?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

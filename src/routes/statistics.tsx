@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Trash2 } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 
 import { Page, PageHeader } from "@/components/AppShell";
 import {
@@ -90,6 +90,19 @@ function Statistics() {
           </div>
         ))}
       </dl>
+
+      <Link
+        to="/history"
+        className="mt-6 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-2xl border border-present/30 bg-surface/70 p-4 transition-colors hover:border-present/60"
+      >
+        <span className="min-w-0">
+          <span className="block font-semibold text-foreground">History & insights</span>
+          <span className="block text-sm text-muted-foreground">
+            Every game, performance charts, records and your activity calendar — with Premium.
+          </span>
+        </span>
+        <ChevronRight className="size-5 shrink-0 text-present" aria-hidden="true" />
+      </Link>
 
       <section className="mt-6 rounded-2xl border border-border bg-surface/70 p-5">
         <h2 className="text-lg font-semibold text-foreground">Guess distribution</h2>
