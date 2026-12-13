@@ -32,13 +32,13 @@ use the editor.
 ## Project rules
 
 - Game rules are pure functions in `src/lib/game/engine.ts` and constants in `config.ts`; UI never re-implements them. Why: one tested source for scoring and tile colours.
-- The daily word comes only from `getDailyPuzzle()` in `src/lib/game/puzzle.ts`. Why: swapping the fixed test word for a server-provided word is a one-function change.
+- The daily word comes only from `getDailyPuzzle()` in `src/lib/game/puzzle.ts`. Why: one place decides the day's word; answers are listed in `daily-words.ts`, appended to only, so past days never change.
 - Saved player data is read and written only through `src/lib/game/store.ts`. Why: moving from device storage to Supabase accounts touches one module.
-- Leaderboard rows come only from `src/lib/game/leaderboard.ts` and are never invented. Why: a real global board replaces those functions; no fake players.
+- Leaderboard rows come only from `loadBoard()` in `src/lib/game/leaderboard.server.ts` (ranked in the database) and are never invented; the browser gets names, scores and ranks, never account ids. Why: no fake players and no leaked identities.
 - The word list is loaded with a dynamic import in `dictionary.ts`. Why: keeps it out of the first load and the server bundle.
 - The app is dark-only; tile, key and animation styles live in `src/styles.css` as tokens and classes. Why: flip keyframes need shared CSS variables.
 - Speed Rush words come only from `src/lib/game/speed.ts`, and each must be in the guess dictionary. Why: one place to swap for server-provided words; a test checks the list.
-- Other players' daily results come only from `getDailyResults()` in `src/lib/game/community.ts`, never invented. Why: a backend query replaces that one function.
+- Other players' daily results come only from `getDailyResults()` in `src/lib/game/community.ts`, fed by the server's counts, never invented. Why: one place decides what counts.
 - Daily Word and Speed Rush keep separate hooks (`use-daily-game`, `use-speed-game`) and separate saved data; daily and regular Speed Rush share `use-speed-game(kind)` and `SpeedGameScreen`. Why: changing one mode must not affect the other, and the two speed variants differ only in where the word and the run are stored.
 - Whether a player has Premium is decided only by `isPremium()` in `src/lib/game/plan.server.ts`, and every Premium-only server function checks it itself; the browser never decides. Why: connecting payments means one webhook writing `user_plans`, and locked features can't be opened from the client.
 - Premium history, analytics and records are pure functions in `src/lib/game/insights.ts` over games loaded by `account.server.ts`; themes and tile styles are listed in `appearance.ts` and applied as `data-theme`/`data-tiles` on `<html>`. Why: one tested source for the numbers, and looks stay CSS-only so they cannot change gameplay.

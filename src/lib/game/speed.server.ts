@@ -128,10 +128,7 @@ function forPlayer(state: SpeedState): SpeedState {
   };
 }
 
-export async function loadSpeedState(
-  userId: string,
-  kind: ServerSpeedKind,
-): Promise<SpeedState> {
+export async function loadSpeedState(userId: string, kind: ServerSpeedKind): Promise<SpeedState> {
   return forPlayer(await readSpeedState(userId, kind));
 }
 

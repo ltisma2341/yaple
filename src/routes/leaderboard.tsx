@@ -1,23 +1,22 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Globe, Grid3x3, Trophy, Zap } from "lucide-react";
+import { useState } from "react";
 
 import { Page, PageHeader } from "@/components/AppShell";
 import { PremiumBadge } from "@/components/PremiumBadge";
-import { useAccount } from "@/hooks/use-account";
+import { accountKey, useAccount } from "@/hooks/use-account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  getAllTimeEntries,
-  getDailyEntries,
-  getDailySpeedAllTimeEntries,
-  getDailySpeedEntries,
-  getSpeedEntries,
-  type LeaderboardEntry,
-} from "@/lib/game/leaderboard";
+import { useAuth } from "@/lib/auth";
+import { getLeaderboardFn, getMyLeaderboardFn, saveDisplayNameFn } from "@/lib/game.functions";
+import type { AccountView } from "@/lib/game/account.server";
+import { NAME_MAX, rowDetail, type Board } from "@/lib/game/leaderboard";
 import { getDailyPuzzle } from "@/lib/game/puzzle";
-import { setPlayerName, useAppState } from "@/lib/game/store";
+import { useAppState } from "@/lib/game/store";
 
 const DESCRIPTION = "See how your Yaple score ranks today, all-time and in Speed Rush.";
 
@@ -38,13 +37,8 @@ export const Route = createFileRoute("/leaderboard")({
 });
 
 function Leaderboard() {
-  const state = useAppState();
+  const auth = useAuth();
   const puzzle = getDailyPuzzle();
-  const today = getDailyEntries(state, puzzle.id);
-  const allTime = getAllTimeEntries(state);
-  const speed = getSpeedEntries(state);
-  const dailySpeed = getDailySpeedEntries(state, puzzle.id);
-  const dailySpeedAllTime = getDailySpeedAllTimeEntries(state);
   const { mode } = Route.useSearch();
   const navigate = Route.useNavigate();
 
@@ -58,10 +52,18 @@ function Leaderboard() {
       <div className="mb-6 flex gap-3 rounded-2xl border border-border bg-surface/70 p-4">
         <Globe className="mt-0.5 size-5 shrink-0 text-present" />
         <div className="min-w-0 text-sm">
-          <p className="font-semibold text-foreground">Worldwide rankings aren't open yet</p>
+          <p className="font-semibold text-foreground">Real players only</p>
           <p className="mt-1 text-muted-foreground">
-            Scores are kept on this device for now, so the board shows only you. Once player
-            accounts launch, your points will line up against everyone else's here.
+            Every row is a finished game from a signed-in player.{" "}
+            {auth.status === "signedOut" && (
+              <Link
+                to="/auth"
+                search={{ redirect: "/leaderboard" }}
+                className="font-medium text-present underline-offset-4 hover:underline"
+              >
+                Sign in to put your scores on the board.
+              </Link>
+            )}
           </p>
         </div>
       </div>
@@ -101,14 +103,14 @@ function Leaderboard() {
             </TabsList>
             <TabsContent value="today" className="mt-4">
               <EntryList
-                entries={today}
+                board="daily_today"
                 empty="Finish today's puzzle to put a score on the board."
               />
             </TabsContent>
             <TabsContent value="all-time" className="mt-4">
               <EntryList
-                entries={allTime}
-                empty="Your running total appears here after your first puzzle."
+                board="daily_all"
+                empty="Running totals appear here after the first finished puzzle."
               />
             </TabsContent>
           </Tabs>
@@ -127,7 +129,7 @@ function Leaderboard() {
                 tie.
               </p>
               <EntryList
-                entries={dailySpeed}
+                board="speed_daily_today"
                 empty="Finish today's Daily Speed Rush to put a score on this board."
                 play="daily-speed"
               />
@@ -137,8 +139,8 @@ function Leaderboard() {
                 Daily Speed Rush points added up over every day played.
               </p>
               <EntryList
-                entries={dailySpeedAllTime}
-                empty="Your Daily Speed Rush total appears here after your first daily run."
+                board="speed_daily_all"
+                empty="Totals appear here after the first finished daily run."
                 play="daily-speed"
               />
             </TabsContent>
@@ -148,7 +150,7 @@ function Leaderboard() {
                 tie.
               </p>
               <EntryList
-                entries={speed}
+                board="speed_regular"
                 empty="Finish a regular Speed Rush run to put a score on this board."
                 play="speed"
               />
@@ -157,24 +159,67 @@ function Leaderboard() {
         </TabsContent>
       </Tabs>
 
-      <div className="mt-8 rounded-2xl border border-border bg-surface/70 p-4">
-        <Label htmlFor="player-name" className="text-sm font-semibold text-foreground">
-          Your display name
-        </Label>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Shown next to your score. Saved on this device.
-        </p>
+      {auth.status === "signedIn" && <NameCard />}
+    </Page>
+  );
+}
+
+function NameCard() {
+  const account = useAccount();
+  const local = useAppState();
+  const queryClient = useQueryClient();
+  const save = useServerFn(saveDisplayNameFn);
+  const [draft, setDraft] = useState<string | null>(null);
+  const value = draft ?? account.displayName ?? local.playerName;
+  const mutation = useMutation({
+    mutationFn: (name: string) => save({ data: { name } }),
+    onSuccess: (result) => {
+      if (!result.ok) return;
+      setDraft(null);
+      queryClient.setQueryData<AccountView>(accountKey(account.userId), (prev) =>
+        prev ? { ...prev, displayName: result.name } : prev,
+      );
+      void queryClient.invalidateQueries({ queryKey: ["board"] });
+    },
+  });
+
+  return (
+    <form
+      className="mt-8 rounded-2xl border border-border bg-surface/70 p-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        mutation.mutate(value);
+      }}
+    >
+      <Label htmlFor="player-name" className="text-sm font-semibold text-foreground">
+        Your display name
+      </Label>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Shown publicly next to your scores. Without one you appear as "Player".
+      </p>
+      <div className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
         <Input
           id="player-name"
-          className="mt-3 h-11"
-          placeholder="You"
-          maxLength={20}
+          className="h-11"
+          maxLength={NAME_MAX}
           autoComplete="nickname"
-          value={state.playerName}
-          onChange={(event) => setPlayerName(event.target.value)}
+          value={value}
+          onChange={(event) => setDraft(event.target.value)}
         />
+        <Button type="submit" size="lg" disabled={mutation.isPending}>
+          Save
+        </Button>
       </div>
-    </Page>
+      <p role="status" className="mt-2 text-sm text-muted-foreground">
+        {mutation.isError
+          ? "Couldn't save the name. Try again."
+          : mutation.data && !mutation.data.ok
+            ? "Use 2 to 20 letters or numbers."
+            : mutation.isSuccess
+              ? "Saved."
+              : ""}
+      </p>
+    </form>
   );
 }
 
@@ -185,16 +230,39 @@ const PLAY = {
 } as const;
 
 function EntryList({
-  entries,
+  board,
   empty,
   play = "daily",
 }: {
-  entries: LeaderboardEntry[];
+  board: Board;
   empty: string;
   play?: keyof typeof PLAY;
 }) {
-  const { premium } = useAccount();
-  if (entries.length === 0) {
+  const auth = useAuth();
+  const userId = auth.user?.id;
+  const fetchPublic = useServerFn(getLeaderboardFn);
+  const fetchMine = useServerFn(getMyLeaderboardFn);
+  const query = useQuery({
+    queryKey: ["board", board, userId ?? "guest"],
+    queryFn: () => (userId ? fetchMine({ data: { board } }) : fetchPublic({ data: { board } })),
+    enabled: auth.status !== "loading",
+  });
+
+  if (query.isError) {
+    return (
+      <div className="rounded-2xl border border-dashed border-border px-6 py-10 text-center">
+        <p className="text-sm text-muted-foreground">The board couldn't be loaded.</p>
+        <Button className="mt-4" variant="secondary" onClick={() => void query.refetch()}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
+  if (!query.data) {
+    return <p className="py-10 text-center text-sm text-muted-foreground">Loading the board…</p>;
+  }
+  const rows = query.data.rows;
+  if (rows.length === 0) {
     return (
       <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-10 text-center">
         <Trophy className="size-8 text-muted-foreground" />
@@ -208,28 +276,28 @@ function EntryList({
 
   return (
     <ol className="space-y-2">
-      {entries.map((entry, index) => (
+      {rows.map((row) => (
         <li
-          key={entry.playerId}
-          className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border border-primary/30 bg-surface px-4 py-3.5"
+          key={row.rank}
+          className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-4 rounded-2xl border bg-surface px-4 py-3.5 ${row.isYou ? "border-primary/50" : "border-border"}`}
         >
           <span className="flex size-9 items-center justify-center rounded-full bg-primary font-display text-sm font-bold text-primary-foreground">
-            {index + 1}
+            {row.rank}
           </span>
           <div className="min-w-0">
             <p className="flex items-center gap-2 font-semibold text-foreground">
-              <span className="truncate">{entry.name}</span>
-              {entry.isYou && (
+              <span className="truncate">{row.name ?? "Player"}</span>
+              {row.isYou && (
                 <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[0.65rem] font-medium uppercase tracking-wider text-muted-foreground">
-                  This device
+                  You
                 </span>
               )}
-              {entry.isYou && premium && <PremiumBadge />}
+              {row.premium && <PremiumBadge />}
             </p>
-            <p className="truncate text-sm text-muted-foreground">{entry.detail}</p>
+            <p className="truncate text-sm text-muted-foreground">{rowDetail(board, row)}</p>
           </div>
           <p className="text-right font-display text-xl font-bold tabular-nums text-foreground">
-            {entry.points}
+            {row.points}
             <span className="ml-1 text-xs font-medium text-muted-foreground">pts</span>
           </p>
         </li>

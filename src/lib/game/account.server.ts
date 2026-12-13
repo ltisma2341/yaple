@@ -23,7 +23,11 @@ export async function loadAccount(userId: string): Promise<AccountView> {
   const db = await admin();
   const [premium, settings] = await Promise.all([
     isPremium(db, userId),
-    db.from("user_settings").select("theme, tile_style, display_name").eq("user_id", userId).maybeSingle(),
+    db
+      .from("user_settings")
+      .select("theme, tile_style, display_name")
+      .eq("user_id", userId)
+      .maybeSingle(),
   ]);
   const saved = settings.data
     ? { theme: settings.data.theme, tileStyle: settings.data.tile_style }
@@ -75,30 +79,26 @@ export async function loadHistory(userId: string): Promise<HistoryView> {
   if (daily.error || speed.error) throw new Error("Could not load game history");
 
   const games: HistoryGame[] = [
-    ...speed.data.map(
-      (row): HistoryGame => ({
-        id: row.id,
-        mode: row.kind === "daily" ? "dailySpeed" : "speed",
-        word: row.word,
-        date: row.puzzle_id,
-        solved: row.status === "won",
-        guesses: row.guesses,
-        elapsedMs: row.elapsed_ms ?? 0,
-        points: row.points,
-      }),
-    ),
-    ...daily.data.map(
-      (row): HistoryGame => ({
-        id: `daily-${row.puzzle_id}`,
-        mode: "daily",
-        word: getDailyPuzzle(new Date(`${row.puzzle_id}T00:00:00Z`)).answer,
-        date: row.puzzle_id,
-        solved: row.status === "won",
-        guesses: row.guesses,
-        elapsedMs: null,
-        points: row.points,
-      }),
-    ),
+    ...speed.data.map((row): HistoryGame => ({
+      id: row.id,
+      mode: row.kind === "daily" ? "dailySpeed" : "speed",
+      word: row.word,
+      date: row.puzzle_id,
+      solved: row.status === "won",
+      guesses: row.guesses,
+      elapsedMs: row.elapsed_ms ?? 0,
+      points: row.points,
+    })),
+    ...daily.data.map((row): HistoryGame => ({
+      id: `daily-${row.puzzle_id}`,
+      mode: "daily",
+      word: getDailyPuzzle(new Date(`${row.puzzle_id}T00:00:00Z`)).answer,
+      date: row.puzzle_id,
+      solved: row.status === "won",
+      guesses: row.guesses,
+      elapsedMs: null,
+      points: row.points,
+    })),
   ];
   // Rows arrive newest first within each mode; a stable sort by day keeps that order inside a day.
   return { premium: true, games: games.sort((a, b) => b.date.localeCompare(a.date)) };

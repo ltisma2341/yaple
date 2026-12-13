@@ -46,8 +46,7 @@ export function cleanDisplayName(raw: string): string | null {
   return name.length >= NAME_MIN ? name : null;
 }
 
-const plural = (count: number, one: string, many: string) =>
-  `${count} ${count === 1 ? one : many}`;
+const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** The line under a player's name on a board. */
 export function rowDetail(board: Board, row: BoardRow): string {

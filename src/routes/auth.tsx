@@ -16,14 +16,7 @@ import { signOut, useAuth } from "@/lib/auth";
 const TITLE = "Sign in — Yaple";
 const DESCRIPTION =
   "Sign in or create a free Yaple account to play Speed Rush and keep your results on every device.";
-const RETURN_TO = [
-  "/",
-  "/speed",
-  "/daily-speed",
-  "/premium",
-  "/history",
-  "/leaderboard",
-] as const;
+const RETURN_TO = ["/", "/speed", "/daily-speed", "/premium", "/history", "/leaderboard"] as const;
 type ReturnTo = (typeof RETURN_TO)[number];
 
 export const Route = createFileRoute("/auth")({
@@ -98,7 +91,10 @@ function Auth() {
     setMessage(
       error
         ? { text: error.message, error: true }
-        : { text: "If that email has an account, a link to set a new password is on its way.", error: false },
+        : {
+            text: "If that email has an account, a link to set a new password is on its way.",
+            error: false,
+          },
     );
   };
 
