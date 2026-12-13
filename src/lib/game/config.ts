@@ -4,9 +4,12 @@ export const MAX_ATTEMPTS = 6;
 /** Points by the attempt the puzzle was solved on (index 0 = first attempt). A failed puzzle scores 0. */
 export const SCORE_BY_ATTEMPT = [100, 80, 65, 50, 35, 20] as const;
 
-/** Fixed word used while the game runs in test mode (no server-side daily word yet). */
+/** The word used on the days before the daily rotation started; kept so those results stay correct. */
 export const TEST_WORD = "BLAZE";
-export const TEST_MODE = true;
+/** Shows the replay and reset controls used while testing. Off for players. */
+export const TEST_MODE = false;
+/** First UTC day that takes its word from the daily word list. */
+export const DAILY_ROTATION_START = "2026-12-14";
 
 /** UTC date of puzzle #1. */
 export const FIRST_PUZZLE_DATE = "2026-12-11";

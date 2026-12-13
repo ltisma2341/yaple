@@ -5,6 +5,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 import { loadAccount, loadHistory, saveAppearance } from "./game/account.server";
 import { syncDailyResults } from "./game/daily-results.server";
+import { BOARDS } from "./game/leaderboard";
+import { loadBoard, loadDailyCounts, saveDisplayName } from "./game/leaderboard.server";
 import { loadSpeedState, startSpeedRun, submitSpeedGuess } from "./game/speed.server";
 
 const kindInput = z.object({ kind: z.enum(["daily", "regular"]) });
@@ -62,3 +64,27 @@ export const saveAppearanceFn = createServerFn({ method: "POST" })
 export const getHistoryFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => loadHistory(context.userId));
+
+const boardInput = z.object({ board: z.enum(BOARDS) });
+
+/** A worldwide board for a visitor who is not signed in: names, scores and ranks only. */
+export const getLeaderboardFn = createServerFn({ method: "POST" })
+  .inputValidator((data) => boardInput.parse(data))
+  .handler(async ({ data }) => loadBoard(data.board, null));
+
+/** The same board for a signed-in player, with their own row marked and always included. */
+export const getMyLeaderboardFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => boardInput.parse(data))
+  .handler(async ({ data, context }) => loadBoard(data.board, context.userId));
+
+/** How many players finished a daily puzzle on each attempt. Public: it holds no player details. */
+export const getDailyCountsFn = createServerFn({ method: "POST" })
+  .inputValidator((data) => z.object({ puzzleId: z.string().max(10) }).parse(data))
+  .handler(async ({ data }) => loadDailyCounts(data.puzzleId));
+
+/** Saves the name shown next to the player's scores on the boards. */
+export const saveDisplayNameFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ name: z.string().max(40) }).parse(data))
+  .handler(async ({ data, context }) => saveDisplayName(context.userId, data.name));

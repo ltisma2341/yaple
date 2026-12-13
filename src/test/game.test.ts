@@ -2,6 +2,8 @@ import { appearanceFor } from "@/lib/game/appearance";
 import { personalRecords, summarizePeriod, type HistoryGame } from "@/lib/game/insights";
 import { describe, expect, it } from "vitest";
 
+import { DAILY_WORDS } from "@/lib/game/daily-words";
+import { cleanDisplayName } from "@/lib/game/leaderboard";
 import { betterThanPercent, getDailyResults, percentOf, summarizeResults } from "@/lib/game/community";
 import { buildShareText, evaluateGuess, keyStatuses, freeRunsLeft, scoreForAttempt, scoreForSpeedRun } from "@/lib/game/engine";
 import { checkDailyGame } from "@/lib/game/daily-results.server";
@@ -148,13 +150,17 @@ describe("daily player statistics", () => {
     expect(betterThanPercent(summary, null)).toBe(0);
   });
 
-  it("leaves unfinished games out and invents nothing", () => {
-    const base = { puzzleId: "d1", puzzleNumber: 1, points: 0, completedAt: null };
-    const playing = { ...EMPTY_STATE, games: { d1: { ...base, guesses: ["CRANE"], status: "playing" as const } } };
-    const won = { ...EMPTY_STATE, games: { d1: { ...base, guesses: ["CRANE", "BLAZE"], status: "won" as const } } };
-    expect(getDailyResults(playing, "d1")).toEqual([]);
-    expect(getDailyResults(EMPTY_STATE, "d1")).toEqual([]);
-    expect(getDailyResults(won, "d1")).toEqual([{ attempts: 2 }]);
+  it("counts exactly the players the server reports and invents nothing", () => {
+    expect(getDailyResults([])).toEqual([]);
+    const summary = summarizeResults(
+      getDailyResults([
+        { attempts: 2, players: 3 },
+        { attempts: null, players: 1 },
+      ]),
+    );
+    expect(summary.total).toBe(4);
+    expect(summary.distribution[1]).toBe(3);
+    expect(summary.failed).toBe(1);
   });
 });
 
@@ -286,5 +292,36 @@ describe("premium insights", () => {
     expect(appearanceFor(false, saved)).toEqual({ theme: "navy", tileStyle: "classic" });
     expect(appearanceFor(true, saved)).toEqual({ theme: "violet", tileStyle: "round" });
     expect(appearanceFor(true, { theme: "hacked", tileStyle: null })).toEqual({ theme: "navy", tileStyle: "classic" });
+  });
+});
+
+describe("daily word rotation", () => {
+  it("gives every day from launch its own word, the same for everyone", () => {
+    const day = (d: string) => getDailyPuzzle(new Date(`${d}T12:00:00Z`));
+    expect(day("2026-12-13").answer).toBe("BLAZE");
+    expect(day("2026-12-14").answer).toBe(DAILY_WORDS[0]);
+    expect(day("2026-12-15").answer).toBe(DAILY_WORDS[1]);
+    expect(day("2026-12-14").number).toBe(4);
+    expect(day("2026-12-14")).toEqual(getDailyPuzzle(new Date("2026-12-14T23:59:00Z")));
+  });
+
+  it("uses only real dictionary words, none repeated and none shared with Speed Rush", async () => {
+    expect(DAILY_WORDS.length).toBeGreaterThan(365);
+    expect(new Set(DAILY_WORDS).size).toBe(DAILY_WORDS.length);
+    const speed = new Set<string>(SPEED_WORDS);
+    for (const word of DAILY_WORDS) {
+      expect(word).toMatch(/^[A-Z]{5}$/);
+      expect(speed.has(word)).toBe(false);
+      expect(await isValidWord(word)).toBe(true);
+    }
+  });
+});
+
+describe("leaderboard names", () => {
+  it("tidies a display name and refuses one that is too short", () => {
+    expect(cleanDisplayName("  Luka   T.  ")).toBe("Luka T.");
+    expect(cleanDisplayName("<b>x</b>")).toBe("bxb");
+    expect(cleanDisplayName("a")).toBeNull();
+    expect(cleanDisplayName("abcdefghijklmnopqrstuvwxyz")).toHaveLength(20);
   });
 });

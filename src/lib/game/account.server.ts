@@ -4,7 +4,12 @@ import { isPremium } from "./plan.server";
 import { getDailyPuzzle } from "./puzzle";
 
 /** Premium-only account data. Every function takes the verified user id and checks the plan itself. */
-export type AccountView = { premium: boolean; appearance: Appearance };
+export type AccountView = {
+  premium: boolean;
+  appearance: Appearance;
+  /** The name shown on the leaderboards; null until the player picks one. */
+  displayName: string | null;
+};
 export type HistoryView = { premium: boolean; games: HistoryGame[] };
 export type SaveAppearanceResult =
   { ok: true; appearance: Appearance } | { ok: false; reason: "premium" };
@@ -18,12 +23,16 @@ export async function loadAccount(userId: string): Promise<AccountView> {
   const db = await admin();
   const [premium, settings] = await Promise.all([
     isPremium(db, userId),
-    db.from("user_settings").select("theme, tile_style").eq("user_id", userId).maybeSingle(),
+    db.from("user_settings").select("theme, tile_style, display_name").eq("user_id", userId).maybeSingle(),
   ]);
   const saved = settings.data
     ? { theme: settings.data.theme, tileStyle: settings.data.tile_style }
     : null;
-  return { premium, appearance: appearanceFor(premium, saved) };
+  return {
+    premium,
+    appearance: appearanceFor(premium, saved),
+    displayName: settings.data?.display_name ?? null,
+  };
 }
 
 export async function saveAppearance(

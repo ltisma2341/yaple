@@ -29,5 +29,6 @@ export function useAccount() {
     retry: () => void query.refetch(),
     premium: data?.premium ?? false,
     appearance: data?.appearance ?? DEFAULT_APPEARANCE,
+    displayName: data?.displayName ?? null,
   };
 }

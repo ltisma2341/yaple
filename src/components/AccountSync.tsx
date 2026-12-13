@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect } from "react";
 
@@ -13,6 +14,7 @@ export function AccountSync() {
   const { user } = useAuth();
   const state = useAppState();
   const sync = useServerFn(syncDailyResultsFn);
+  const queryClient = useQueryClient();
   const userId = user?.id;
   const finished = Object.values(state.games).filter((game) => game.status !== "playing");
   const finishedKey = finished
@@ -31,6 +33,9 @@ export function AccountSync() {
       .then((saved) => {
         if (cancelled) return;
         mergeDailyResults(saved.map((result) => ({ ...result })));
+        // The saved result now counts on the boards and in today's player statistics.
+        void queryClient.invalidateQueries({ queryKey: ["board"] });
+        void queryClient.invalidateQueries({ queryKey: ["daily-summary"] });
       })
       .catch(() => undefined); // Offline or signed out meanwhile: the next finished game tries again.
     return () => {

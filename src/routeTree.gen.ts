@@ -16,6 +16,7 @@ import { Route as FriendsRouteImport } from './routes/friends'
 import { Route as HistoryRouteImport } from './routes/history'
 import { Route as LeaderboardRouteImport } from './routes/leaderboard'
 import { Route as PremiumRouteImport } from './routes/premium'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SpeedRouteImport } from './routes/speed'
 import { Route as StatisticsRouteImport } from './routes/statistics'
 
@@ -54,6 +55,11 @@ const PremiumRoute = PremiumRouteImport.update({
   path: '/premium',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SpeedRoute = SpeedRouteImport.update({
   id: '/speed',
   path: '/speed',
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/history': typeof HistoryRoute
   '/leaderboard': typeof LeaderboardRoute
   '/premium': typeof PremiumRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/speed': typeof SpeedRoute
   '/statistics': typeof StatisticsRoute
 }
@@ -84,6 +91,7 @@ export interface FileRoutesByTo {
   '/history': typeof HistoryRoute
   '/leaderboard': typeof LeaderboardRoute
   '/premium': typeof PremiumRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/speed': typeof SpeedRoute
   '/statistics': typeof StatisticsRoute
 }
@@ -96,6 +104,7 @@ export interface FileRoutesById {
   '/history': typeof HistoryRoute
   '/leaderboard': typeof LeaderboardRoute
   '/premium': typeof PremiumRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/speed': typeof SpeedRoute
   '/statistics': typeof StatisticsRoute
 }
@@ -109,6 +118,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/leaderboard'
     | '/premium'
+    | '/reset-password'
     | '/speed'
     | '/statistics'
   fileRoutesByTo: FileRoutesByTo
@@ -120,6 +130,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/leaderboard'
     | '/premium'
+    | '/reset-password'
     | '/speed'
     | '/statistics'
   id:
@@ -131,6 +142,7 @@ export interface FileRouteTypes {
     | '/history'
     | '/leaderboard'
     | '/premium'
+    | '/reset-password'
     | '/speed'
     | '/statistics'
   fileRoutesById: FileRoutesById
@@ -143,6 +155,7 @@ export interface RootRouteChildren {
   HistoryRoute: typeof HistoryRoute
   LeaderboardRoute: typeof LeaderboardRoute
   PremiumRoute: typeof PremiumRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   SpeedRoute: typeof SpeedRoute
   StatisticsRoute: typeof StatisticsRoute
 }
@@ -198,6 +211,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PremiumRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/speed': {
       id: '/speed'
       path: '/speed'
@@ -223,6 +243,7 @@ const rootRouteChildren: RootRouteChildren = {
   HistoryRoute: HistoryRoute,
   LeaderboardRoute: LeaderboardRoute,
   PremiumRoute: PremiumRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   SpeedRoute: SpeedRoute,
   StatisticsRoute: StatisticsRoute,
 }

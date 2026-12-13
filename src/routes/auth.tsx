@@ -16,7 +16,14 @@ import { signOut, useAuth } from "@/lib/auth";
 const TITLE = "Sign in — Yaple";
 const DESCRIPTION =
   "Sign in or create a free Yaple account to play Speed Rush and keep your results on every device.";
-const RETURN_TO = ["/", "/speed", "/daily-speed", "/premium", "/history"] as const;
+const RETURN_TO = [
+  "/",
+  "/speed",
+  "/daily-speed",
+  "/premium",
+  "/history",
+  "/leaderboard",
+] as const;
 type ReturnTo = (typeof RETURN_TO)[number];
 
 export const Route = createFileRoute("/auth")({
@@ -75,6 +82,24 @@ function Auth() {
       if (error) setMessage({ text: error.message, error: true });
     }
     setBusy(false);
+  };
+
+  const onForgot = async () => {
+    setMessage(null);
+    if (!email) {
+      setMessage({ text: "Enter your email first, then choose Forgot password.", error: true });
+      return;
+    }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setBusy(false);
+    setMessage(
+      error
+        ? { text: error.message, error: true }
+        : { text: "If that email has an account, a link to set a new password is on its way.", error: false },
+    );
   };
 
   const onGoogle = async () => {
@@ -198,6 +223,17 @@ function Auth() {
             {mode === "signIn" ? "Sign in" : "Create account"}
           </Button>
         </form>
+
+        {mode === "signIn" && (
+          <button
+            type="button"
+            disabled={busy}
+            className="mx-auto mt-4 block cursor-pointer text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            onClick={() => void onForgot()}
+          >
+            Forgot password?
+          </button>
+        )}
 
         <button
           type="button"

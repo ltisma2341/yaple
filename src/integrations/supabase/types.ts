@@ -112,6 +112,7 @@ export type Database = {
       }
       user_settings: {
         Row: {
+          display_name: string | null
           theme: string
           tile_style: string
           updated_at: string
@@ -119,12 +120,14 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          display_name?: string | null
           theme?: string
           tile_style?: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          display_name?: string | null
           theme?: string
           tile_style?: string
           updated_at?: string
@@ -137,7 +140,32 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      daily_attempts: {
+        Args: { p_puzzle_id: string }
+        Returns: {
+          attempts: number
+          players: number
+        }[]
+      }
+      leaderboard: {
+        Args: {
+          p_board: string
+          p_limit: number
+          p_puzzle_id: string
+          p_user: string
+        }
+        Returns: {
+          attempts: number
+          elapsed_ms: number
+          games: number
+          is_you: boolean
+          name: string
+          points: number
+          pos: number
+          premium: boolean
+          solved: boolean
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

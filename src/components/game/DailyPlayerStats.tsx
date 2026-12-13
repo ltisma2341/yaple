@@ -1,5 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { Users } from "lucide-react";
 
+import { useAuth } from "@/lib/auth";
+import { getDailyCountsFn } from "@/lib/game.functions";
 import { MAX_ATTEMPTS, MIN_RESULTS_FOR_STATS } from "@/lib/game/config";
 import {
   betterThanPercent,
@@ -8,7 +12,6 @@ import {
   summarizeResults,
   type DailySummary,
 } from "@/lib/game/community";
-import { useAppState } from "@/lib/game/store";
 
 type DailyPlayerStatsProps = {
   puzzleId: string;
@@ -19,8 +22,14 @@ type DailyPlayerStatsProps = {
 
 /** How everyone did on today's word. Shown after the player's own game is finished. */
 export function DailyPlayerStats({ puzzleId, puzzleNumber, ownAttempts }: DailyPlayerStatsProps) {
-  const state = useAppState();
-  const summary = summarizeResults(getDailyResults(state, puzzleId));
+  const auth = useAuth();
+  const fetchCounts = useServerFn(getDailyCountsFn);
+  const query = useQuery({
+    queryKey: ["daily-summary", puzzleId],
+    queryFn: () => fetchCounts({ data: { puzzleId } }),
+    staleTime: 60_000,
+  });
+  const summary = summarizeResults(getDailyResults(query.data ?? []));
   const games = `${summary.total} completed ${summary.total === 1 ? "game" : "games"}`;
 
   return (
@@ -42,17 +51,24 @@ export function DailyPlayerStats({ puzzleId, puzzleNumber, ownAttempts }: DailyP
         </span>
       </div>
 
-      {summary.total < MIN_RESULTS_FOR_STATS ? (
+      {query.isPending ? (
+        <p className="mt-4 text-sm text-muted-foreground">Loading today's results…</p>
+      ) : query.isError ? (
+        <p className="mt-4 text-sm text-muted-foreground">
+          Today's results couldn't be loaded. They'll be back when you reopen this page.
+        </p>
+      ) : summary.total < MIN_RESULTS_FOR_STATS ? (
         <div className="mt-4 rounded-xl border border-dashed border-border px-4 py-6 text-center">
           <p className="font-semibold text-foreground">Statistics aren't available yet</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
-            They appear once at least {MIN_RESULTS_FOR_STATS} players have finished today's puzzle.
-            So far there {summary.total === 1 ? "is" : "are"} {games}.
+            They appear once at least {MIN_RESULTS_FOR_STATS} signed-in players have finished
+            today's puzzle. So far there {summary.total === 1 ? "is" : "are"} {games}.
           </p>
-          <p className="mx-auto mt-3 max-w-sm text-xs text-present">
-            Not connected yet: results from other players can't be collected until online storage is
-            added, so only games finished on this device are counted.
-          </p>
+          {auth.status === "signedOut" && (
+            <p className="mx-auto mt-3 max-w-sm text-xs text-present">
+              Sign in to have your own result counted.
+            </p>
+          )}
         </div>
       ) : (
         <PlayerStatsChart summary={summary} ownAttempts={ownAttempts} />

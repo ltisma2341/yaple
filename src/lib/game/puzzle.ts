@@ -1,4 +1,5 @@
-import { FIRST_PUZZLE_DATE, TEST_WORD } from "./config";
+import { DAILY_ROTATION_START, FIRST_PUZZLE_DATE, TEST_WORD } from "./config";
+import { DAILY_WORDS } from "./daily-words";
 
 const DAY_MS = 86_400_000;
 
@@ -10,15 +11,20 @@ export function puzzleIdFor(date: Date): string {
 }
 
 /**
- * The single source of the daily word. It returns the fixed test word today;
- * swap its body for a server-provided word when a backend is added.
+ * The single source of the daily word: a different word each UTC day, the same for every player,
+ * taken in order from the daily word list (which starts again when it runs out).
  */
 export function getDailyPuzzle(now: Date = new Date()): DailyPuzzle {
   const id = puzzleIdFor(now);
   const days = Math.round(
     (Date.parse(`${id}T00:00:00Z`) - Date.parse(`${FIRST_PUZZLE_DATE}T00:00:00Z`)) / DAY_MS,
   );
-  return { id, number: days + 1, answer: TEST_WORD };
+  if (id < DAILY_ROTATION_START) return { id, number: days + 1, answer: TEST_WORD };
+  const sinceStart = Math.round(
+    (Date.parse(`${id}T00:00:00Z`) - Date.parse(`${DAILY_ROTATION_START}T00:00:00Z`)) / DAY_MS,
+  );
+  const answer = DAILY_WORDS[sinceStart % DAILY_WORDS.length] ?? TEST_WORD;
+  return { id, number: days + 1, answer };
 }
 
 export function msUntilNextPuzzle(now: Date = new Date()): number {

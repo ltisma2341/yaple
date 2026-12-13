@@ -15,6 +15,20 @@
       "when": 1797092179208,
       "tag": "0001_user_settings_appearance",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797185713628,
+      "tag": "0002_global_leaderboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797185806675,
+      "tag": "0003_lock_speed_runs_reads",
+      "breakpoints": true
     }
   ]
 }

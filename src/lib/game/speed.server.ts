@@ -111,7 +111,31 @@ async function expireStaleRuns(db: Admin, userId: string, now: number): Promise<
     .lt("started_at", new Date(now - SPEED_STALE_RUN_MS).toISOString());
 }
 
+/**
+ * What the browser receives. Reviewing past games is a Premium feature, so a free player's
+ * finished runs keep their scores and times but not the words or the guesses.
+ */
+function forPlayer(state: SpeedState): SpeedState {
+  if (state.premium) return state;
+  const hide = (run: FinishedRun): FinishedRun => ({
+    ...run,
+    word: "",
+    guesses: run.guesses.map(() => ""),
+  });
+  return {
+    ...state,
+    history: { regular: state.history.regular.map(hide), daily: state.history.daily.map(hide) },
+  };
+}
+
 export async function loadSpeedState(
+  userId: string,
+  kind: ServerSpeedKind,
+): Promise<SpeedState> {
+  return forPlayer(await readSpeedState(userId, kind));
+}
+
+async function readSpeedState(
   userId: string,
   kind: ServerSpeedKind,
   shown?: Row,
@@ -161,11 +185,11 @@ export async function loadSpeedState(
 export async function startSpeedRun(userId: string, kind: ServerSpeedKind): Promise<StartResult> {
   const db = await admin();
   const now = Date.now();
-  const before = await loadSpeedState(userId, kind, undefined, now);
+  const before = await readSpeedState(userId, kind, undefined, now);
   // A run already open (or today's daily run already played) is returned as it is.
-  if (before.current) return { ok: true, state: before };
+  if (before.current) return { ok: true, state: forPlayer(before) };
   if (kind === "regular" && before.runsLeft === 0)
-    return { ok: false, reason: "limit", state: before };
+    return { ok: false, reason: "limit", state: forPlayer(before) };
 
   const puzzle = getDailyPuzzle(new Date(now));
   const dailyWord = getDailySpeedWord(puzzle.number);
@@ -236,5 +260,5 @@ export async function submitSpeedGuess(
     .select("*")
     .maybeSingle();
   if (error || !saved) return { ok: false, reason: "gone" };
-  return { ok: true, state: await loadSpeedState(userId, kind, saved) };
+  return { ok: true, state: forPlayer(await readSpeedState(userId, kind, saved)) };
 }

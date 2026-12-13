@@ -5,6 +5,7 @@ import { Lock } from "lucide-react";
 
 import { accountKey, useAccount } from "@/hooks/use-account";
 import { saveAppearanceFn } from "@/lib/game.functions";
+import type { AccountView } from "@/lib/game/account.server";
 import { THEMES, TILE_STYLES, type Appearance } from "@/lib/game/appearance";
 
 const TILE_SHAPE: Record<Appearance["tileStyle"], string> = {
@@ -23,10 +24,9 @@ export function AppearanceSettings() {
     mutationFn: (next: Appearance) => save({ data: next }),
     onSuccess: (result) => {
       if (!result.ok) return;
-      queryClient.setQueryData(accountKey(account.userId), {
-        premium: true,
-        appearance: result.appearance,
-      });
+      queryClient.setQueryData<AccountView>(accountKey(account.userId), (prev) =>
+        prev ? { ...prev, appearance: result.appearance } : prev,
+      );
     },
   });
   const locked = !account.premium;

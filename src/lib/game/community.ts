@@ -1,5 +1,4 @@
 import { MAX_ATTEMPTS } from "./config";
-import type { AppState } from "./store";
 
 /** One completed daily game: the attempt it was solved on, or null when it was not solved. */
 export type PlayerResult = { attempts: number | null };
@@ -14,15 +13,17 @@ export type DailySummary = {
   averageAttempts: number | null;
 };
 
+/** How many players finished a daily puzzle on a given attempt (null = did not solve it). */
+export type AttemptCount = { attempts: number | null; players: number };
+
 /**
- * Completed results for one daily puzzle. Only real, finished games are returned and nothing is invented.
- * BACKEND: this reads the games finished on this device. Replace its body with a query for every
- * player's submitted results for the puzzle (and submit a result when a game ends) once a backend exists.
+ * Completed results for one daily puzzle, from the counts the server reports for every signed-in
+ * player. Only real, finished games are counted and nothing is invented.
  */
-export function getDailyResults(state: AppState, puzzleId: string): PlayerResult[] {
-  const game = state.games[puzzleId];
-  if (!game || game.status === "playing") return [];
-  return [{ attempts: game.status === "won" ? game.guesses.length : null }];
+export function getDailyResults(counts: readonly AttemptCount[]): PlayerResult[] {
+  return counts.flatMap(({ attempts, players }) =>
+    Array.from({ length: Math.max(0, Math.floor(players)) }, () => ({ attempts })),
+  );
 }
 
 export function summarizeResults(results: readonly PlayerResult[]): DailySummary {
