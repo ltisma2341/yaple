@@ -1,6 +1,6 @@
 import { MAX_ATTEMPTS } from "./config";
 import { bestSpeedRun } from "./speed";
-import type { AppState, GameRecord } from "./store";
+import type { GameRecord, SpeedSummary } from "./store";
 
 export type Stats = {
   played: number;
@@ -61,27 +61,34 @@ export function computeStats(games: readonly GameRecord[], todayNumber: number):
   };
 }
 
-export type SpeedStats = {
-  dailyPlayed: number;
-  dailySolved: number;
-  dailyPoints: number;
-  /** Fastest solved Daily Speed Rush, in milliseconds; null before the first solve. */
-  bestDailyTimeMs: number | null;
-  freeRuns: number;
-  bestFreePoints: number;
+type RunResult = { solved: boolean; elapsedMs: number; points: number };
+
+export const EMPTY_SPEED_SUMMARY: SpeedSummary = {
+  dailyPlayed: 0,
+  dailySolved: 0,
+  dailyPoints: 0,
+  bestDailyTimeMs: null,
+  freeRuns: 0,
+  bestFreePoints: 0,
+  bestFree: null,
 };
 
-export function computeSpeedStats(
-  state: Pick<AppState, "dailySpeedRuns" | "speedRuns">,
-): SpeedStats {
-  const daily = Object.values(state.dailySpeedRuns);
+/** Speed Rush totals from finished runs. Run on the server, so the runs themselves never leave it. */
+export function summarizeSpeedRuns(
+  daily: readonly RunResult[],
+  regular: readonly (RunResult & { id: string })[],
+): SpeedSummary {
   const solved = daily.filter((run) => run.solved);
+  const best = bestSpeedRun(regular);
   return {
     dailyPlayed: daily.length,
     dailySolved: solved.length,
     dailyPoints: daily.reduce((sum, run) => sum + run.points, 0),
     bestDailyTimeMs: solved.length === 0 ? null : Math.min(...solved.map((run) => run.elapsedMs)),
-    freeRuns: state.speedRuns.length,
-    bestFreePoints: bestSpeedRun(state.speedRuns)?.points ?? 0,
+    freeRuns: regular.length,
+    bestFreePoints: best?.points ?? 0,
+    bestFree: best
+      ? { id: best.id, points: best.points, elapsedMs: best.elapsedMs, solved: best.solved }
+      : null,
   };
 }

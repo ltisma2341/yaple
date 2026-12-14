@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 
 import { supabase } from "@/integrations/supabase/client";
 
-import { setSpeedHistory } from "./game/store";
+import { setSpeedSummary } from "./game/store";
 
 /** Who is signed in. Fed by the one auth listener started in the root route; components only read it. */
 export type AuthState = { status: "loading" | "signedOut" | "signedIn"; user: User | null };
@@ -25,7 +25,7 @@ export function startAuth(onIdentityChange: (event: AuthChangeEvent) => void): (
   void supabase.auth.getSession().then(({ data }) => apply(data.session));
   const { data } = supabase.auth.onAuthStateChange((event, session) => {
     apply(session);
-    if (event === "SIGNED_OUT") setSpeedHistory([], []);
+    if (event === "SIGNED_OUT") setSpeedSummary(null);
     if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED")
       onIdentityChange(event);
   });

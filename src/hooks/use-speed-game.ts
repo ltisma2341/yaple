@@ -8,9 +8,8 @@ import { WORD_LENGTH } from "@/lib/game/config";
 import { isValidWord, preloadDictionary } from "@/lib/game/dictionary";
 import { keyStatusesFromMarks } from "@/lib/game/engine";
 import { getDailyPuzzle } from "@/lib/game/puzzle";
-import { bestSpeedRun } from "@/lib/game/speed";
 import type { SpeedState } from "@/lib/game/speed.server";
-import { setSpeedHistory, useAppState, type SpeedRun } from "@/lib/game/store";
+import { setSpeedSummary, type SpeedRun } from "@/lib/game/store";
 
 const NO_GUESSES: readonly string[] = [];
 const REVEAL_MS = 4 * 220 + 520 + 80;
@@ -32,7 +31,6 @@ export function useSpeedGame(kind: SpeedKind) {
   const fetchState = useServerFn(getSpeedState);
   const startRun = useServerFn(startSpeedRunFn);
   const sendGuess = useServerFn(submitSpeedGuessFn);
-  const saved = useAppState();
 
   const queryKey = useMemo(() => ["speed", serverKind, userId] as const, [serverKind, userId]);
   const query = useQuery({
@@ -50,9 +48,9 @@ export function useSpeedGame(kind: SpeedKind) {
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
 
-  // Finished runs from the server feed the boards and statistics on this device.
+  // The server's totals feed the statistics page; finished runs themselves stay on the server.
   useEffect(() => {
-    if (data) setSpeedHistory(data.history.regular, data.history.daily);
+    if (data) setSpeedSummary(data.summary);
   }, [data]);
 
   const run = data?.current ?? null;
@@ -179,10 +177,7 @@ export function useSpeedGame(kind: SpeedKind) {
     () => keyStatusesFromMarks(guesses.slice(0, settled), marks),
     [guesses, settled, marks],
   );
-  const best = useMemo(
-    () => (userId ? bestSpeedRun(saved.speedRuns) : null),
-    [userId, saved.speedRuns],
-  );
+  const best = data?.summary.bestFree ?? null;
   const puzzle = data?.puzzle ?? getDailyPuzzle();
 
   return {
@@ -216,7 +211,7 @@ export function useSpeedGame(kind: SpeedKind) {
     /** Regular runs left today; null when the plan has no limit. */
     runsLeft: data ? data.runsLeft : null,
     premium: data?.premium ?? false,
-    dailyDone: data ? data.history.daily.some((r) => r.puzzleId === data.puzzle.id) : false,
+    dailyDone: data?.dailyDone ?? false,
     start: () => void start(),
     addLetter,
     removeLetter,

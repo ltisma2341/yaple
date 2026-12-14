@@ -8,6 +8,8 @@ import { evaluateGuess, freeRunsLeft, scoreForSpeedRun, type LetterMark } from "
 import { isPremium } from "./plan.server";
 import { getDailyPuzzle } from "./puzzle";
 import { getDailySpeedWord, pickSpeedWord } from "./speed-words.server";
+import { summarizeSpeedRuns } from "./stats";
+import type { SpeedSummary } from "./store";
 
 /**
  * Speed Rush on the server: the word, the clock, the score and the free-run limit all live here,
@@ -33,25 +35,19 @@ export type SpeedRunView = {
   completedAt: string | null;
 };
 
-export type FinishedRun = {
-  id: string;
-  word: string;
-  guesses: string[];
-  solved: boolean;
-  elapsedMs: number;
-  points: number;
-  completedAt: string;
-  puzzleId: string;
-  puzzleNumber: number;
-};
-
 export type SpeedState = {
   puzzle: { id: string; number: number };
   premium: boolean;
   /** Regular runs left today; null when the plan has no limit. */
   runsLeft: number | null;
   current: SpeedRunView | null;
-  history: { regular: FinishedRun[]; daily: FinishedRun[] };
+  /** True once today's Daily Speed Rush has been finished. */
+  dailyDone: boolean;
+  /**
+   * Totals only. Finished runs are never listed here: reviewing past games is a Premium feature,
+   * served by loadHistory in account.server.ts, which checks the plan itself.
+   */
+  summary: SpeedSummary;
 };
 
 export type GuessResult =
@@ -81,20 +77,6 @@ function view(row: Row, now: number): SpeedRunView {
   };
 }
 
-function finished(row: Row): FinishedRun {
-  return {
-    id: row.id,
-    word: row.word,
-    guesses: row.guesses,
-    solved: row.status === "won",
-    elapsedMs: row.elapsed_ms ?? 0,
-    points: row.points,
-    completedAt: row.completed_at ?? row.started_at,
-    puzzleId: row.puzzle_id,
-    puzzleNumber: row.puzzle_number,
-  };
-}
-
 /** A regular run left open too long ends as a missed run, so it cannot be kept as a free pause. */
 async function expireStaleRuns(db: Admin, userId: string, now: number): Promise<void> {
   await db
@@ -111,33 +93,17 @@ async function expireStaleRuns(db: Admin, userId: string, now: number): Promise<
     .lt("started_at", new Date(now - SPEED_STALE_RUN_MS).toISOString());
 }
 
-/**
- * What the browser receives. Reviewing past games is a Premium feature, so a free player's
- * finished runs keep their scores and times but not the words or the guesses.
- */
-function forPlayer(state: SpeedState): SpeedState {
-  if (state.premium) return state;
-  const hide = (run: FinishedRun): FinishedRun => ({
-    ...run,
-    word: "",
-    guesses: run.guesses.map(() => ""),
-  });
-  return {
-    ...state,
-    history: { regular: state.history.regular.map(hide), daily: state.history.daily.map(hide) },
-  };
-}
-
 export async function loadSpeedState(userId: string, kind: ServerSpeedKind): Promise<SpeedState> {
-  return forPlayer(await readSpeedState(userId, kind));
+  return (await readSpeedState(userId, kind)).state;
 }
 
+/** `recentWords` stays on the server: it only keeps a new regular run from repeating a word. */
 async function readSpeedState(
   userId: string,
   kind: ServerSpeedKind,
   shown?: Row,
   now: number = Date.now(),
-): Promise<SpeedState> {
+): Promise<{ state: SpeedState; recentWords: string[] }> {
   const db = await admin();
   const puzzle = getDailyPuzzle(new Date(now));
   await expireStaleRuns(db, userId, now);
@@ -162,42 +128,44 @@ async function readSpeedState(
       ? all.find((row) => row.kind === "daily" && row.puzzle_id === puzzle.id)
       : all.find((row) => row.kind === "regular" && row.status === "playing");
   const current = shown ? (all.find((row) => row.id === shown.id) ?? shown) : open;
+  const result = (row: Row) => ({
+    id: row.id,
+    solved: row.status === "won",
+    elapsedMs: row.elapsed_ms ?? 0,
+    points: row.points,
+  });
   const done = all.filter((row) => row.status !== "playing");
+  const regular = done.filter((row) => row.kind === "regular");
+  const daily = done.filter((row) => row.kind === "daily");
 
   return {
-    puzzle: { id: puzzle.id, number: puzzle.number },
-    premium,
-    runsLeft: freeRunsLeft(startedToday, premium),
-    current: current ? view(current, now) : null,
-    history: {
-      regular: done
-        .filter((row) => row.kind === "regular")
-        .map(finished)
-        .reverse(),
-      daily: done.filter((row) => row.kind === "daily").map(finished),
+    state: {
+      puzzle: { id: puzzle.id, number: puzzle.number },
+      premium,
+      runsLeft: freeRunsLeft(startedToday, premium),
+      current: current ? view(current, now) : null,
+      dailyDone: daily.some((row) => row.puzzle_id === puzzle.id),
+      summary: summarizeSpeedRuns(daily.map(result), regular.map(result)),
     },
+    recentWords: regular.slice(0, 10).map((row) => row.word),
   };
 }
 
 export async function startSpeedRun(userId: string, kind: ServerSpeedKind): Promise<StartResult> {
   const db = await admin();
   const now = Date.now();
-  const before = await readSpeedState(userId, kind, undefined, now);
+  const { state: before, recentWords } = await readSpeedState(userId, kind, undefined, now);
   // A run already open (or today's daily run already played) is returned as it is.
-  if (before.current) return { ok: true, state: forPlayer(before) };
+  if (before.current) return { ok: true, state: before };
   if (kind === "regular" && before.runsLeft === 0)
-    return { ok: false, reason: "limit", state: forPlayer(before) };
+    return { ok: false, reason: "limit", state: before };
 
   const puzzle = getDailyPuzzle(new Date(now));
   const dailyWord = getDailySpeedWord(puzzle.number);
   const word =
     kind === "daily"
       ? dailyWord
-      : pickSpeedWord([
-          ...before.history.regular.slice(-10).map((run) => run.word),
-          puzzle.answer,
-          dailyWord,
-        ]);
+      : pickSpeedWord([...recentWords, puzzle.answer, dailyWord]);
 
   // The unique indexes on speed_runs stop a second daily run or a second open regular run.
   const { error } = await db
@@ -257,5 +225,5 @@ export async function submitSpeedGuess(
     .select("*")
     .maybeSingle();
   if (error || !saved) return { ok: false, reason: "gone" };
-  return { ok: true, state: forPlayer(await readSpeedState(userId, kind, saved)) };
+  return { ok: true, state: (await readSpeedState(userId, kind, saved)).state };
 }

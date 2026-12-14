@@ -9,7 +9,7 @@ import { buildShareText, evaluateGuess, keyStatuses, freeRunsLeft, scoreForAttem
 import { checkDailyGame } from "@/lib/game/daily-results.server";
 import { bestSpeedRun } from "@/lib/game/speed";
 import { SPEED_WORDS, getDailySpeedWord } from "@/lib/game/speed-words.server";
-import { computeSpeedStats } from "@/lib/game/stats";
+import { summarizeSpeedRuns } from "@/lib/game/stats";
 import { EMPTY_STATE, type SpeedRun } from "@/lib/game/store";
 import { isValidWord } from "@/lib/game/dictionary";
 import { getDailyPuzzle } from "@/lib/game/puzzle";
@@ -221,17 +221,20 @@ describe("daily speed rush", () => {
       puzzleId: `d${n}`,
       puzzleNumber: n,
     });
-    const stats = computeSpeedStats({
-      dailySpeedRuns: { d1: run(80, 20_000, 1), d2: run(0, 50_000, 2), d3: run(90, 12_000, 3) },
-      speedRuns: [run(60, 30_000, 9)],
-    });
+    const stats = summarizeSpeedRuns(
+      [run(80, 20_000, 1), run(0, 50_000, 2), run(90, 12_000, 3)],
+      [run(60, 30_000, 9), run(60, 25_000, 10), run(0, 5_000, 11)],
+    );
+    // Totals only: what every signed-in player receives holds no word and no guesses.
+    expect(JSON.stringify(stats)).not.toContain("CRANE");
     expect(stats).toEqual({
       dailyPlayed: 3,
       dailySolved: 2,
       dailyPoints: 170,
       bestDailyTimeMs: 12_000,
-      freeRuns: 1,
+      freeRuns: 3,
       bestFreePoints: 60,
+      bestFree: { id: "10", points: 60, elapsedMs: 25_000, solved: true },
     });
   });
 });

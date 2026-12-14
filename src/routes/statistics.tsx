@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { MAX_ATTEMPTS } from "@/lib/game/config";
 import { formatPuzzleDate, getDailyPuzzle } from "@/lib/game/puzzle";
 import { formatElapsed } from "@/lib/game/engine";
-import { computeSpeedStats, computeStats } from "@/lib/game/stats";
+import { EMPTY_SPEED_SUMMARY, computeStats } from "@/lib/game/stats";
 import { clearAllData, useAppState } from "@/lib/game/store";
 
 const DESCRIPTION =
@@ -52,7 +52,7 @@ function Statistics() {
     { label: "Avg. points", value: stats.averagePoints },
   ];
 
-  const speed = computeSpeedStats(state);
+  const speed = state.speedSummary ?? EMPTY_SPEED_SUMMARY;
   const speedCards = [
     { label: "Daily runs", value: speed.dailyPlayed },
     { label: "Daily solved", value: speed.dailySolved },

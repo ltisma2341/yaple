@@ -11,7 +11,7 @@ import { loadSpeedState, startSpeedRun, submitSpeedGuess } from "./game/speed.se
 
 const kindInput = z.object({ kind: z.enum(["daily", "regular"]) });
 
-/** The signed-in player's Speed Rush state: run in progress, runs left today and finished runs. */
+/** The signed-in player's Speed Rush state: run in progress, runs left today and totals. Never a list of past runs. */
 export const getSpeedState = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => kindInput.parse(data))
