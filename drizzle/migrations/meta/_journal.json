@@ -29,6 +29,13 @@
       "when": 1797185806675,
       "tag": "0003_lock_speed_runs_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797248847492,
+      "tag": "0004_daily_progress",
+      "breakpoints": true
     }
   ]
 }

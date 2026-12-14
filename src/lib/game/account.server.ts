@@ -1,7 +1,7 @@
 import { appearanceFor, parseAppearance, type Appearance } from "./appearance";
 import type { HistoryGame } from "./insights";
 import { isPremium } from "./plan.server";
-import { getDailyPuzzle } from "./puzzle";
+import { getDailyAnswer } from "./daily-word.server";
 
 /** Premium-only account data. Every function takes the verified user id and checks the plan itself. */
 export type AccountView = {
@@ -92,7 +92,7 @@ export async function loadHistory(userId: string): Promise<HistoryView> {
     ...daily.data.map((row): HistoryGame => ({
       id: `daily-${row.puzzle_id}`,
       mode: "daily",
-      word: getDailyPuzzle(new Date(`${row.puzzle_id}T00:00:00Z`)).answer,
+      word: getDailyAnswer(row.puzzle_id),
       date: row.puzzle_id,
       solved: row.status === "won",
       guesses: row.guesses,

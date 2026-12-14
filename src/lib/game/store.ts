@@ -13,8 +13,12 @@ const gameSchema = z.object({
   puzzleId: z.string(),
   puzzleNumber: z.number(),
   guesses: z.array(z.string()),
+  /** Tile colours for each guess, as the server marked them. Empty in games saved before the server checked guesses. */
+  marks: z.array(z.array(z.enum(["correct", "present", "absent"]))).default([]),
   status: z.enum(["playing", "won", "lost"]),
   points: z.number(),
+  /** The word, sent by the server only once the game is over. */
+  answer: z.string().nullable().default(null),
   completedAt: z.string().nullable(),
 });
 
@@ -186,6 +190,18 @@ export function setSpeedSummary(summary: SpeedSummary | null): void {
   }));
 }
 
+/** Saves a Daily Word game exactly as the server reported it. */
+export function saveDailyGame(game: GameRecord): void {
+  updateState((s) => ({ ...s, games: { ...s.games, [game.puzzleId]: game } }));
+}
+
+/** True when a saved game is missing the tile colours or the word that only the server can give. */
+export function needsServerDetails(game: GameRecord): boolean {
+  return (
+    game.marks.length !== game.guesses.length || (game.status !== "playing" && game.answer === null)
+  );
+}
+
 /** Adds daily puzzle results saved in the player's account to this device. */
 export function mergeDailyResults(results: GameRecord[]): void {
   if (results.length === 0) return;
@@ -194,7 +210,7 @@ export function mergeDailyResults(results: GameRecord[]): void {
     let changed = false;
     for (const result of results) {
       const local = games[result.puzzleId];
-      if (!local || local.status === "playing") {
+      if (!local || local.status === "playing" || needsServerDetails(local)) {
         games[result.puzzleId] = result;
         changed = true;
       }

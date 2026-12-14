@@ -2,7 +2,9 @@ import { appearanceFor } from "@/lib/game/appearance";
 import { personalRecords, summarizePeriod, type HistoryGame } from "@/lib/game/insights";
 import { describe, expect, it } from "vitest";
 
-import { DAILY_WORDS } from "@/lib/game/daily-words";
+import { getDailyAnswer } from "@/lib/game/daily-word.server";
+import { DAILY_WORDS } from "@/lib/game/daily-words.server";
+import { dailyView, playDaily } from "@/lib/game/daily.server";
 import { cleanDisplayName } from "@/lib/game/leaderboard";
 import { betterThanPercent, getDailyResults, percentOf, summarizeResults } from "@/lib/game/community";
 import { buildShareText, evaluateGuess, keyStatuses, freeRunsLeft, scoreForAttempt, scoreForSpeedRun } from "@/lib/game/engine";
@@ -73,6 +75,8 @@ describe("statistics", () => {
     puzzleId: `d${n}`,
     puzzleNumber: n,
     guesses: Array.from({ length: tries }, () => "CRANE"),
+    marks: [],
+    answer: null,
     status,
     points: status === "won" ? scoreForAttempt(tries) : 0,
     completedAt: null,
@@ -179,24 +183,63 @@ describe("saving daily results to an account", () => {
   const now = new Date("2026-12-13T10:00:00Z");
 
   it("works out the result on the server from the guesses", () => {
-    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["crane", "BLAZE"] }, now)).toEqual({
-      puzzleId: "2026-12-12",
-      puzzleNumber: 2,
+    expect(checkDailyGame({ puzzleId: "2026-12-13", guesses: ["crane", "BLAZE"] }, now)).toMatchObject({
+      puzzleId: "2026-12-13",
+      puzzleNumber: 3,
       guesses: ["CRANE", "BLAZE"],
       status: "won",
       points: 80,
     });
     const miss = ["CRANE", "STONE", "HOUSE", "LIGHT", "MUSIC", "PLANT"];
-    expect(checkDailyGame({ puzzleId: "2026-12-11", guesses: miss }, now)).toMatchObject({ status: "lost", points: 0 });
+    expect(checkDailyGame({ puzzleId: "2026-12-13", guesses: miss }, now)).toMatchObject({ status: "lost", points: 0 });
   });
 
   it("rejects unfinished, future, malformed and tampered games", () => {
-    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["CRANE"] }, now)).toBeNull();
+    expect(checkDailyGame({ puzzleId: "2026-12-13", guesses: ["CRANE"] }, now)).toBeNull();
     expect(checkDailyGame({ puzzleId: "2026-12-14", guesses: ["BLAZE"] }, now)).toBeNull();
     expect(checkDailyGame({ puzzleId: "2026-12-10", guesses: ["BLAZE"] }, now)).toBeNull();
     expect(checkDailyGame({ puzzleId: "yesterday", guesses: ["BLAZE"] }, now)).toBeNull();
-    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["BLAZE", "CRANE"] }, now)).toBeNull();
-    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["BLAZ3"] }, now)).toBeNull();
+    expect(checkDailyGame({ puzzleId: "2026-12-13", guesses: ["BLAZE", "CRANE"] }, now)).toBeNull();
+    expect(checkDailyGame({ puzzleId: "2026-12-13", guesses: ["BLAZ3"] }, now)).toBeNull();
+  });
+
+  it("does not accept a game for an earlier day, whose word is no longer secret", () => {
+    expect(checkDailyGame({ puzzleId: "2026-12-12", guesses: ["BLAZE"] }, now)).toBeNull();
+  });
+});
+
+describe("daily word checked on the server", () => {
+  const now = new Date("2026-12-13T10:00:00Z");
+  const today = "2026-12-13";
+
+  it("returns tile colours for a guess and keeps the word back while the game is on", async () => {
+    const result = await playDaily(null, { puzzleId: today, guesses: [], guess: "crane" }, now);
+    expect(result).toMatchObject({ ok: true, game: { guesses: ["CRANE"], status: "playing", answer: null, points: 0 } });
+    expect(result.ok && result.game.marks).toEqual([evaluateGuess("CRANE", "BLAZE")]);
+    expect(JSON.stringify(result)).not.toContain("BLAZE");
+  });
+
+  it("reveals the word only when the game is won or the attempts run out", async () => {
+    const win = await playDaily(null, { puzzleId: today, guesses: ["CRANE"], guess: "BLAZE" }, now);
+    expect(win).toMatchObject({ ok: true, game: { status: "won", points: 80, answer: "BLAZE" } });
+    const five = ["CRANE", "STONE", "HOUSE", "LIGHT", "MUSIC"];
+    expect(dailyView(today, five)?.answer).toBeNull();
+    const lost = await playDaily(null, { puzzleId: today, guesses: five, guess: "PLANT" }, now);
+    expect(lost).toMatchObject({ ok: true, game: { status: "lost", points: 0, answer: "BLAZE" } });
+  });
+
+  it("refuses made-up words, repeats and guesses for another day", async () => {
+    expect(await playDaily(null, { puzzleId: today, guesses: [], guess: "QWERT" }, now)).toEqual({ ok: false, reason: "invalid" });
+    expect(await playDaily(null, { puzzleId: today, guesses: ["CRANE"], guess: "CRANE" }, now)).toEqual({ ok: false, reason: "duplicate" });
+    expect(await playDaily(null, { puzzleId: "2026-12-12", guesses: [], guess: "CRANE" }, now)).toEqual({ ok: false, reason: "stale" });
+    expect(await playDaily(null, { puzzleId: "2026-12-14", guesses: [], guess: null }, now)).toEqual({ ok: false, reason: "stale" });
+  });
+
+  it("gives no seventh attempt and nothing after the word was found", async () => {
+    const six = ["CRANE", "STONE", "HOUSE", "LIGHT", "MUSIC", "PLANT"];
+    const after = await playDaily(null, { puzzleId: today, guesses: six, guess: "BLAZE" }, now);
+    expect(after).toMatchObject({ ok: true, game: { status: "lost", guesses: six } });
+    expect(dailyView(today, ["BLAZE", "CRANE"])).toBeNull();
   });
 });
 
@@ -206,7 +249,7 @@ describe("daily speed rush", () => {
     expect(getDailySpeedWord(5)).not.toBe(getDailySpeedWord(6));
     const year = new Set(Array.from({ length: SPEED_WORDS.length }, (_, i) => getDailySpeedWord(i + 1)));
     expect(year.size).toBe(SPEED_WORDS.length);
-    expect(year.has(getDailyPuzzle().answer)).toBe(false);
+    expect(year.has(getDailyAnswer(getDailyPuzzle().id))).toBe(false);
   });
 
   it("totals daily runs separately from regular runs", () => {
@@ -301,9 +344,9 @@ describe("premium insights", () => {
 describe("daily word rotation", () => {
   it("gives every day from launch its own word, the same for everyone", () => {
     const day = (d: string) => getDailyPuzzle(new Date(`${d}T12:00:00Z`));
-    expect(day("2026-12-13").answer).toBe("BLAZE");
-    expect(day("2026-12-14").answer).toBe(DAILY_WORDS[0]);
-    expect(day("2026-12-15").answer).toBe(DAILY_WORDS[1]);
+    expect(getDailyAnswer("2026-12-13")).toBe("BLAZE");
+    expect(getDailyAnswer("2026-12-14")).toBe(DAILY_WORDS[0]);
+    expect(getDailyAnswer("2026-12-15")).toBe(DAILY_WORDS[1]);
     expect(day("2026-12-14").number).toBe(4);
     expect(day("2026-12-14")).toEqual(getDailyPuzzle(new Date("2026-12-14T23:59:00Z")));
   });

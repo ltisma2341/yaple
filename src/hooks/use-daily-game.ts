@@ -1,22 +1,43 @@
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { MAX_ATTEMPTS, WORD_LENGTH } from "@/lib/game/config";
+import { useAuth } from "@/lib/auth";
+import { playDailyFn, playMyDailyFn } from "@/lib/game.functions";
+import { WORD_LENGTH } from "@/lib/game/config";
 import { isValidWord, preloadDictionary } from "@/lib/game/dictionary";
-import { evaluateGuess, keyStatuses, scoreForAttempt } from "@/lib/game/engine";
+import { keyStatusesFromMarks, type LetterMark } from "@/lib/game/engine";
 import { getDailyPuzzle, puzzleIdFor } from "@/lib/game/puzzle";
-import { getState, updateState, useAppState, useHydrated, type GameStatus } from "@/lib/game/store";
+import {
+  getState,
+  needsServerDetails,
+  saveDailyGame,
+  useAppState,
+  useHydrated,
+  type GameStatus,
+} from "@/lib/game/store";
 
 const NO_GUESSES: readonly string[] = [];
+const NO_MARKS: readonly LetterMark[][] = [];
 const REVEAL_MS = 4 * 220 + 520 + 80;
 
 type Notice = { id: number; text: string };
 
+/**
+ * Daily Word. The server owns the word: this hook sends each guess to it and shows the colours
+ * it returns. A signed-in player's guesses are kept in their account; a visitor's on the device.
+ */
 export function useDailyGame() {
   const hydrated = useHydrated();
+  const auth = useAuth();
+  const userId = auth.user?.id;
+  const authReady = auth.status !== "loading";
+  const playAsVisitor = useServerFn(playDailyFn);
+  const playAsPlayer = useServerFn(playMyDailyFn);
   const state = useAppState();
   const [puzzle, setPuzzle] = useState(() => getDailyPuzzle());
   const record = state.games[puzzle.id];
   const guesses = record?.guesses ?? NO_GUESSES;
+  const marks = record?.marks ?? NO_MARKS;
   const status: GameStatus = record?.status ?? "playing";
 
   const [current, setCurrent] = useState("");
@@ -41,6 +62,38 @@ export function useDailyGame() {
     }, 15_000);
     return () => window.clearInterval(timer);
   }, [puzzle.id]);
+
+  /** Sends the device's guesses, and optionally a new one, to the server. */
+  const play = useCallback(
+    (guess: string | null) => {
+      const data = {
+        puzzleId: puzzle.id,
+        guesses: [...(getState().games[puzzle.id]?.guesses ?? [])],
+        guess,
+      };
+      return userId ? playAsPlayer({ data }) : playAsVisitor({ data });
+    },
+    [puzzle.id, userId, playAsPlayer, playAsVisitor],
+  );
+
+  // Fetch what only the server knows: a signed-in player's saved guesses (from any device), and
+  // the tile colours of a game saved on this device before the server checked guesses.
+  useEffect(() => {
+    if (!hydrated || !authReady) return;
+    const local = getState().games[puzzle.id];
+    if (!userId && !(local && needsServerDetails(local))) return;
+    let cancelled = false;
+    play(null)
+      .then((result) => {
+        if (cancelled || !result.ok || result.game.puzzleId !== puzzle.id) return;
+        if (result.game.guesses.length === 0 && !getState().games[puzzle.id]) return;
+        saveDailyGame(result.game);
+      })
+      .catch(() => undefined); // Offline: the next guess reaches the server anyway.
+    return () => {
+      cancelled = true;
+    };
+  }, [hydrated, authReady, userId, puzzle.id, play]);
 
   useEffect(() => {
     if (!notice) return;
@@ -86,39 +139,31 @@ export function useDailyGame() {
     if (guesses.includes(guess)) return reject("You already tried that word");
 
     setChecking(true);
-    let valid: boolean;
     try {
-      valid = guess === puzzle.answer || (await isValidWord(guess));
+      if (!(await isValidWord(guess))) {
+        setChecking(false);
+        return reject("Not in word list");
+      }
+      const result = await play(guess);
+      setChecking(false);
+      if (!result.ok) {
+        if (result.reason === "duplicate") return reject("You already tried that word");
+        if (result.reason === "invalid") return reject("Not in word list");
+        setPuzzle(getDailyPuzzle());
+        setCurrent("");
+        return say("A new puzzle has started");
+      }
+      saveDailyGame(result.game);
+      setCurrent("");
+      // The account may already hold a different game: then there is no new row to reveal.
+      if (result.game.guesses.at(-1) !== guess) return;
+      setRevealingRow(result.game.guesses.length - 1);
+      setCelebrate(result.game.status === "won");
     } catch {
       setChecking(false);
       return say("Couldn't check that word. Try again.");
     }
-    setChecking(false);
-    if (!valid) return reject("Not in word list");
-
-    const previous = getState().games[puzzle.id]?.guesses ?? [];
-    const next = [...previous, guess];
-    const won = guess === puzzle.answer;
-    const nextStatus: GameStatus = won ? "won" : next.length >= MAX_ATTEMPTS ? "lost" : "playing";
-
-    updateState((s) => ({
-      ...s,
-      games: {
-        ...s.games,
-        [puzzle.id]: {
-          puzzleId: puzzle.id,
-          puzzleNumber: puzzle.number,
-          guesses: next,
-          status: nextStatus,
-          points: won ? scoreForAttempt(next.length) : 0,
-          completedAt: nextStatus === "playing" ? null : new Date().toISOString(),
-        },
-      },
-    }));
-    setCurrent("");
-    setRevealingRow(next.length - 1);
-    setCelebrate(won);
-  }, [locked, current, guesses, puzzle, reject, say]);
+  }, [locked, current, guesses, play, reject, say]);
 
   const reset = useCallback(() => {
     setCurrent("");
@@ -126,12 +171,11 @@ export function useDailyGame() {
     setCelebrate(false);
   }, []);
 
-  const marks = useMemo(() => guesses.map((g) => evaluateGuess(g, puzzle.answer)), [guesses, puzzle.answer]);
   // Keyboard colours follow the tiles: a row counts only once its reveal has finished.
   const settled = revealingRow === null ? guesses.length : revealingRow;
   const statuses = useMemo(
-    () => keyStatuses(guesses.slice(0, settled), puzzle.answer),
-    [guesses, settled, puzzle.answer],
+    () => keyStatusesFromMarks(guesses.slice(0, settled), marks),
+    [guesses, settled, marks],
   );
 
   return {
@@ -141,6 +185,8 @@ export function useDailyGame() {
     marks,
     status,
     points: record?.points ?? 0,
+    /** The word, known only once the game is over. */
+    answer: record?.answer ?? null,
     current,
     notice,
     shakeNonce,

@@ -1,4 +1,5 @@
 /**
+ * Server-only: the browser must never receive this list.
  * Daily Word answers, one per day in this order: everyday five-letter words, each one in the guess
  * dictionary and none shared with Speed Rush. The order is fixed; add new words at the end only.
  */

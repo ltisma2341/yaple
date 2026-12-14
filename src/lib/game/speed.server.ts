@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 import { MAX_ATTEMPTS, SPEED_STALE_RUN_MS, WORD_LENGTH } from "./config";
+import { getDailyAnswer } from "./daily-word.server";
 import { isValidWord } from "./dictionary";
 import { evaluateGuess, freeRunsLeft, scoreForSpeedRun, type LetterMark } from "./engine";
 import { isPremium } from "./plan.server";
@@ -165,7 +166,7 @@ export async function startSpeedRun(userId: string, kind: ServerSpeedKind): Prom
   const word =
     kind === "daily"
       ? dailyWord
-      : pickSpeedWord([...recentWords, puzzle.answer, dailyWord]);
+      : pickSpeedWord([...recentWords, getDailyAnswer(puzzle.id), dailyWord]);
 
   // The unique indexes on speed_runs stop a second daily run or a second open regular run.
   const { error } = await db

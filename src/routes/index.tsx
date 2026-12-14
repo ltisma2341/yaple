@@ -98,7 +98,7 @@ function DailyGame() {
             won={game.status === "won"}
             attempts={attemptsUsed}
             points={game.points}
-            answer={game.puzzle.answer}
+            answer={game.answer ?? ""}
             puzzleNumber={game.puzzle.number}
             marks={game.marks}
             onReset={() => {

@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 import { loadAccount, loadHistory, saveAppearance } from "./game/account.server";
 import { syncDailyResults } from "./game/daily-results.server";
+import { playDaily } from "./game/daily.server";
 import { BOARDS } from "./game/leaderboard";
 import { loadBoard, loadDailyCounts, saveDisplayName } from "./game/leaderboard.server";
 import { loadSpeedState, startSpeedRun, submitSpeedGuess } from "./game/speed.server";
@@ -88,3 +89,23 @@ export const saveDisplayNameFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data) => z.object({ name: z.string().max(40) }).parse(data))
   .handler(async ({ data, context }) => saveDisplayName(context.userId, data.name));
+
+const dailyPlayInput = z.object({
+  puzzleId: z.string().max(10),
+  guesses: z.array(z.string().max(5)).max(6),
+  guess: z.string().length(5).nullable(),
+});
+
+/**
+ * Daily Word for a visitor who is not signed in: checks one guess and returns tile colours.
+ * The word is sent only once the game is over. Nothing is saved for a visitor.
+ */
+export const playDailyFn = createServerFn({ method: "POST" })
+  .inputValidator((data) => dailyPlayInput.parse(data))
+  .handler(async ({ data }) => playDaily(null, data));
+
+/** The same for a signed-in player, whose guesses are kept in their account as they play. */
+export const playMyDailyFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => dailyPlayInput.parse(data))
+  .handler(async ({ data, context }) => playDaily(context.userId, data));

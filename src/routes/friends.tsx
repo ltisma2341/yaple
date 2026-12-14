@@ -4,7 +4,7 @@ import { Swords, Users } from "lucide-react";
 import { Page, PageHeader } from "@/components/AppShell";
 import { ShareButton } from "@/components/ShareButton";
 import { Button } from "@/components/ui/button";
-import { buildShareText, evaluateGuess } from "@/lib/game/engine";
+import { buildShareText } from "@/lib/game/engine";
 import { getDailyPuzzle } from "@/lib/game/puzzle";
 import { useAppState } from "@/lib/game/store";
 
@@ -28,7 +28,8 @@ function Friends() {
   const state = useAppState();
   const puzzle = getDailyPuzzle();
   const game = state.games[puzzle.id];
-  const finished = game !== undefined && game.status !== "playing";
+  const finished =
+    game !== undefined && game.status !== "playing" && game.marks.length === game.guesses.length;
 
   return (
     <Page>
@@ -62,7 +63,7 @@ function Friends() {
               getText={() =>
                 buildShareText({
                   puzzleNumber: puzzle.number,
-                  rows: game.guesses.map((g) => evaluateGuess(g, puzzle.answer)),
+                  rows: game.marks,
                   won: game.status === "won",
                   points: game.points,
                   url: window.location.origin,

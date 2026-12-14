@@ -6,6 +6,7 @@ import {
   SPEED_MIN_SOLVED_SCORE,
   SPEED_SECONDS_PER_POINT,
   SPEED_WRONG_GUESS_PENALTY,
+  WORD_LENGTH,
 } from "./config";
 
 export type LetterMark = "correct" | "present" | "absent";
@@ -39,6 +40,24 @@ export function evaluateGuess(guess: string, answer: string): LetterMark[] {
 export function scoreForAttempt(attempt: number | null): number {
   if (attempt === null || attempt < 1 || attempt > MAX_ATTEMPTS) return 0;
   return SCORE_BY_ATTEMPT[attempt - 1] ?? 0;
+}
+
+export type DailyProgress = { status: "playing" | "won" | "lost"; points: number };
+
+/**
+ * Where a Daily Word game stands after these guesses, or null when they cannot be a real game:
+ * too many, malformed, repeated, or continuing after the word was found.
+ */
+export function dailyProgress(guesses: readonly string[], answer: string): DailyProgress | null {
+  if (guesses.length > MAX_ATTEMPTS) return null;
+  if (guesses.some((guess) => guess.length !== WORD_LENGTH || !/^[A-Z]+$/.test(guess))) return null;
+  if (new Set(guesses).size !== guesses.length) return null;
+  if (guesses.slice(0, -1).includes(answer)) return null;
+  const won = guesses.length > 0 && guesses.at(-1) === answer;
+  return {
+    status: won ? "won" : guesses.length >= MAX_ATTEMPTS ? "lost" : "playing",
+    points: won ? scoreForAttempt(guesses.length) : 0,
+  };
 }
 
 /** Best known mark per letter, for colouring the keyboard. */

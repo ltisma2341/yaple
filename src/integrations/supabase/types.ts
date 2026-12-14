@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      daily_progress: {
+        Row: {
+          guess_count: number
+          guesses: string[]
+          puzzle_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          guess_count?: number
+          guesses?: string[]
+          puzzle_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          guess_count?: number
+          guesses?: string[]
+          puzzle_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       daily_results: {
         Row: {
           completed_at: string
