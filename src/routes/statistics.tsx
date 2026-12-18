@@ -19,6 +19,7 @@ import { formatPuzzleDate, getDailyPuzzle } from "@/lib/game/puzzle";
 import { formatElapsed } from "@/lib/game/engine";
 import { EMPTY_SPEED_SUMMARY, computeStats } from "@/lib/game/stats";
 import { clearAllData, useAppState } from "@/lib/game/store";
+import { useAuth } from "@/lib/auth";
 
 const DESCRIPTION =
   "Your Yaple record: puzzles played, win rate, streaks, points and guess distribution.";
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/statistics")({
 
 function Statistics() {
   const state = useAppState();
+  const signedIn = useAuth().status === "signedIn";
   const puzzle = getDailyPuzzle();
   const stats = computeStats(Object.values(state.games), puzzle.number);
   const maxBar = Math.max(1, ...stats.distribution, stats.losses);
@@ -73,7 +75,7 @@ function Statistics() {
   return (
     <Page>
       <PageHeader eyebrow="Your record" title="Statistics">
-        Saved on this device.
+        {signedIn ? "Saved to your account." : "Saved on this device."}
       </PageHeader>
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">

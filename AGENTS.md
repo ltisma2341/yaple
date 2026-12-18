@@ -32,7 +32,7 @@ use the editor.
 ## Project rules
 
 - Game rules are pure functions in `src/lib/game/engine.ts` and constants in `config.ts`; UI never re-implements them. Why: one tested source for scoring and tile colours.
-- The daily word comes only from `getDailyPuzzle()` in `src/lib/game/puzzle.ts`. Why: one place decides the day's word; answers are listed in `daily-words.ts`, appended to only, so past days never change.
+- The puzzle day comes only from `getDailyPuzzle()` in `src/lib/game/puzzle.ts`; the Daily Word itself comes only from `getDailyAnswer()` in `daily-word.server.ts` (list in `daily-words.server.ts`, appended to only) and is checked by `playDaily()` in `daily.server.ts`. No browser-reachable module imports the word, and a response carries it only once that game is over. Why: the answer cannot be read from the page, and past days never change.
 - Saved player data is read and written only through `src/lib/game/store.ts`. Why: moving from device storage to Supabase accounts touches one module.
 - Leaderboard rows come only from `loadBoard()` in `src/lib/game/leaderboard.server.ts` (ranked in the database) and are never invented; the browser gets names, scores and ranks, never account ids. Why: no fake players and no leaked identities.
 - The word list is loaded with a dynamic import in `dictionary.ts`. Why: keeps it out of the first load and the server bundle.
