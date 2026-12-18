@@ -1,4 +1,4 @@
-import { MAX_ATTEMPTS } from "./config";
+import { MAX_ATTEMPTS, MIN_RESULTS_FOR_STATS } from "./config";
 
 /** One completed daily game: the attempt it was solved on, or null when it was not solved. */
 export type PlayerResult = { attempts: number | null };
@@ -15,6 +15,18 @@ export type DailySummary = {
 
 /** How many players finished a daily puzzle on a given attempt (null = did not solve it). */
 export type AttemptCount = { attempts: number | null; players: number };
+
+/** What anyone may see of a puzzle's results: the number of finished games, and the breakdown once enough exist. */
+export type DailyCounts = { total: number; counts: AttemptCount[] };
+
+/**
+ * The breakdown by attempt is withheld until enough games exist, so a handful of players' results
+ * cannot be read off the numbers. The total is always given.
+ */
+export function shareableCounts(counts: readonly AttemptCount[]): DailyCounts {
+  const total = counts.reduce((sum, row) => sum + Math.max(0, Math.floor(row.players)), 0);
+  return { total, counts: total < MIN_RESULTS_FOR_STATS ? [] : [...counts] };
+}
 
 /**
  * Completed results for one daily puzzle, from the counts the server reports for every signed-in

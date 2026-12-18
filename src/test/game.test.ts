@@ -6,7 +6,7 @@ import { getDailyAnswer } from "@/lib/game/daily-word.server";
 import { DAILY_WORDS } from "@/lib/game/daily-words.server";
 import { dailyView, playDaily } from "@/lib/game/daily.server";
 import { cleanDisplayName } from "@/lib/game/leaderboard";
-import { betterThanPercent, getDailyResults, percentOf, summarizeResults } from "@/lib/game/community";
+import { betterThanPercent, getDailyResults, percentOf, shareableCounts, summarizeResults } from "@/lib/game/community";
 import { buildShareText, evaluateGuess, keyStatuses, freeRunsLeft, scoreForAttempt, scoreForSpeedRun } from "@/lib/game/engine";
 import { checkDailyGame } from "@/lib/game/daily-results.server";
 import { bestSpeedRun } from "@/lib/game/speed";
@@ -165,6 +165,15 @@ describe("daily player statistics", () => {
     expect(summary.total).toBe(4);
     expect(summary.distribution[1]).toBe(3);
     expect(summary.failed).toBe(1);
+  });
+
+  it("withholds the breakdown by attempt until 10 games are finished", () => {
+    expect(shareableCounts([{ attempts: 3, players: 9 }])).toEqual({ total: 9, counts: [] });
+    const ten = [
+      { attempts: 3, players: 9 },
+      { attempts: null, players: 1 },
+    ];
+    expect(shareableCounts(ten)).toEqual({ total: 10, counts: ten });
   });
 });
 

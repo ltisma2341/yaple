@@ -1,4 +1,4 @@
-import type { AttemptCount } from "./community";
+import { shareableCounts, type DailyCounts } from "./community";
 import { FIRST_PUZZLE_DATE } from "./config";
 import { BOARD_SIZE, cleanDisplayName, type Board, type BoardView } from "./leaderboard";
 import { getDailyPuzzle, puzzleIdFor } from "./puzzle";
@@ -42,14 +42,16 @@ export async function loadBoard(board: Board, userId: string | null): Promise<Bo
 }
 
 /** How many players solved a daily puzzle on each attempt, or missed it. Never includes the word. */
-export async function loadDailyCounts(puzzleId: string): Promise<AttemptCount[]> {
+export async function loadDailyCounts(puzzleId: string): Promise<DailyCounts> {
   const today = puzzleIdFor(new Date());
   if (!/^\d{4}-\d{2}-\d{2}$/.test(puzzleId) || puzzleId < FIRST_PUZZLE_DATE || puzzleId > today)
-    return [];
+    return { total: 0, counts: [] };
   const db = await admin();
   const { data, error } = await db.rpc("daily_attempts", { p_puzzle_id: puzzleId });
   if (error) throw new Error("Could not load today's player statistics");
-  return data.map((row) => ({ attempts: row.attempts ?? null, players: Number(row.players) }));
+  return shareableCounts(
+    data.map((row) => ({ attempts: row.attempts ?? null, players: Number(row.players) })),
+  );
 }
 
 export type SaveNameResult = { ok: true; name: string } | { ok: false; reason: "invalid" };

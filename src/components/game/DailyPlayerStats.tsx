@@ -29,8 +29,9 @@ export function DailyPlayerStats({ puzzleId, puzzleNumber, ownAttempts }: DailyP
     queryFn: () => fetchCounts({ data: { puzzleId } }),
     staleTime: 60_000,
   });
-  const summary = summarizeResults(getDailyResults(query.data ?? []));
-  const games = `${summary.total} completed ${summary.total === 1 ? "game" : "games"}`;
+  const summary = summarizeResults(getDailyResults(query.data?.counts ?? []));
+  const total = query.data?.total ?? 0;
+  const games = `${total} completed ${total === 1 ? "game" : "games"}`;
 
   return (
     <section
@@ -57,12 +58,12 @@ export function DailyPlayerStats({ puzzleId, puzzleNumber, ownAttempts }: DailyP
         <p className="mt-4 text-sm text-muted-foreground">
           Today's results couldn't be loaded. They'll be back when you reopen this page.
         </p>
-      ) : summary.total < MIN_RESULTS_FOR_STATS ? (
+      ) : total < MIN_RESULTS_FOR_STATS ? (
         <div className="mt-4 rounded-xl border border-dashed border-border px-4 py-6 text-center">
           <p className="font-semibold text-foreground">Statistics aren't available yet</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">
             They appear once at least {MIN_RESULTS_FOR_STATS} signed-in players have finished
-            today's puzzle. So far there {summary.total === 1 ? "is" : "are"} {games}.
+            today's puzzle. So far there {total === 1 ? "is" : "are"} {games}.
           </p>
           {auth.status === "signedOut" && (
             <p className="mx-auto mt-3 max-w-sm text-xs text-present">
